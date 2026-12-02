@@ -544,10 +544,14 @@ const API = {
   async pullCatalog(){
     if(!cloud()) return { ok:true, local:true };
     try{
-      const [set, svc, busy] = await Promise.all([
+      const [set, svc, busy, hours] = await Promise.all([
         this.rest('settings_public?select=*'),
         this.rest('services?select=*&active=eq.true&order=sort.asc'),
-        this.rest('busy_slots?select=date,time,duration_min')
+        this.rest('busy_slots?select=date,time,duration_min'),
+        // horarios especiais por data (ex.: 20-24/12 abre 7h). Se a tabela
+        // ainda nao existir, devolve lista vazia e nada quebra.
+        this.rest('business_hours?select=date,open_hour,close_hour,lunch_hour&order=date.asc')
+          .catch(() => [])
       ]);
       const c = set[0] || {};
       if(c.shop) S.shop = c.shop;
@@ -566,6 +570,12 @@ const API = {
       }
       S.busy = busy.map(b => ({ date:b.date, time:String(b.time).slice(0,5),
         durationMin: Number(b.duration_min || 60) }));
+      S.hoursSpecial = (Array.isArray(hours) ? hours : []).map(h => ({
+        date: String(h.date).slice(0,10),
+        openHour: Number(h.open_hour),
+        closeHour: Number(h.close_hour),
+        lunchHour: (h.lunch_hour == null ? null : Number(h.lunch_hour))
+      }));
       save();
       return { ok:true };
     }catch(e){
@@ -1003,7 +1013,15 @@ function toast(msg){
 /* ================= DISPONIBILIDADE ================= */
 function isOpenDay(dateStr){
   const d = fromISO(dateStr);
-  return d.getDay() !== 0; // fecha domingo
+  // domingo fecha, EXCETO se aquele dia tiver horario especial cadastrado
+  // (ex.: 20/12/2026, domingo antes do Natal, abre 7h)
+  if(d.getDay() === 0 && !horarioDoDia(dateStr)) return false;
+  return true;
+}
+/* Horario especial de uma data (vem da tabela business_hours). null = usa o padrao */
+function horarioDoDia(dateStr){
+  const lista = S.hoursSpecial || [];
+  return lista.find(h => h.date === dateStr) || null;
 }
 /* passo da grade de horários (30 min) — é o intervalo entre opções */
 function slotMin(){ return Number(S.slotMinutes || 30); }
@@ -1031,11 +1049,15 @@ function fmtDur(min){
 }
 
 /* todos os horários da grade: de 30 em 30 (ou slotMinutes), sem o almoço */
-function allSlots(){
+function allSlots(dateStr){
   const out = [];
   const step = slotMin();
-  for(let h = S.openHour; h < S.closeHour; h++){
-    if(h === S.lunchHour) continue; // almoço bloqueado
+  const esp = dateStr ? horarioDoDia(dateStr) : null;
+  const abre  = esp ? esp.openHour  : S.openHour;
+  const fecha = esp ? esp.closeHour : S.closeHour;
+  const almoco = esp ? esp.lunchHour : S.lunchHour;
+  for(let h = abre; h < fecha; h++){
+    if(almoco != null && h === almoco) continue; // almoço bloqueado
     for(let m = 0; m < 60; m += step) out.push(pad(h) + ':' + pad(m));
   }
   return out;
@@ -1074,18 +1096,23 @@ function isPast(dateStr, time){
 }
 /* um horário só serve se a reserva INTEIRA couber: não pode passar do
    almoço nem do fechamento (o banco recusa; melhor não oferecer) */
-function cabeNoExpediente(time){
+function cabeNoExpediente(time, dateStr){
+  const esp = dateStr ? horarioDoDia(dateStr) : null;
+  const fechaH = esp ? esp.closeHour : S.closeHour;
+  const almocoH = esp ? esp.lunchHour : S.lunchHour;
   const [h, m] = time.split(':').map(Number);
   const inicio = h * 60 + m;
   const fim = inicio + duracaoMin();
-  const fech = S.closeHour * 60;
-  const alm  = S.lunchHour * 60;
+  const fech = fechaH * 60;
   if(fim > fech) return false;
-  if(inicio < alm && fim > alm) return false;   // atravessa o almoço
+  if(almocoH != null){
+    const alm = almocoH * 60;
+    if(inicio < alm && fim > alm) return false;   // atravessa o almoço
+  }
   return true;
 }
 function freeSlots(dateStr){
-  return allSlots().filter(t => cabeNoExpediente(t) && !isTaken(dateStr, t) && !isPast(dateStr, t));
+  return allSlots(dateStr).filter(t => cabeNoExpediente(t, dateStr) && !isTaken(dateStr, t) && !isPast(dateStr, t));
 }
 /* primeiro dia (a partir de hoje) que ainda tem horário livre */
 function firstOpenDay(){
@@ -1357,12 +1384,12 @@ function viewDateTime(){
       <div class="w">${WD[d.getDay()]}</div><div class="d">${pad(d.getDate())}</div>
     </button>`);
   }
-  const slots = allSlots().map(t => {
+  const slots = allSlots(U.date).map(t => {
     const taken = isTaken(U.date, t), past = isPast(U.date, t);
     // cabeNoExpediente: a reserva INTEIRA tem que caber antes do almoço
     // e do fechamento. Sem isto a grade oferecia 18:30 para uma reserva
     // de 1h30, e o cliente só descobria o problema ao pagar.
-    const naoCabe = !cabeNoExpediente(t);
+    const naoCabe = !cabeNoExpediente(t, U.date);
     const off = taken || past || naoCabe || !isOpenDay(U.date);
     return `<button class="slot ${U.time===t?'sel':''} ${taken?'taken':''} ${naoCabe?'nocab':''}" data-act="pick-time" data-t="${t}" ${off?'disabled':''}>${t}</button>`;
   }).join('');
@@ -1374,7 +1401,7 @@ function viewDateTime(){
   <div class="strip">${chips.join('')}</div>
   <p class="hint">${esc(nomesEscolhidos())} · ${brl(totalEscolhido())} · ${fmtDur(duracaoMin())} de cadeira</p>
   <div class="slots">${slots}</div>
-  <p class="hint">${isOpenDay(U.date) ? (nfree ? nfree + ' horário(s) livre(s) em ' + fmtDate(U.date) : (allSlots().every(t => isPast(U.date,t)) ? 'Os horários deste dia já passaram. Escolha outro dia.' : 'Dia lotado, escolha outro.')) : 'Domingo é fechado.'}</p>
+  <p class="hint">${isOpenDay(U.date) ? (nfree ? nfree + ' horário(s) livre(s) em ' + fmtDate(U.date) : (allSlots(U.date).every(t => isPast(U.date,t)) ? 'Os horários deste dia já passaram. Escolha outro dia.' : 'Dia lotado, escolha outro.')) : 'Domingo é fechado.'}</p>
   <div class="actions advance">
     <button class="btn ghost sm" data-act="go-step" data-step="0">Voltar</button>
     <button class="btn" data-act="go-step" data-step="2" ${U.time?'':'disabled'}>Continuar</button>
@@ -1627,7 +1654,7 @@ function viewAgendaDia(){
   }).join('') : '<div class="empty"><span class="e">💈</span>Nenhum agendamento neste dia.</div>';
 
   const takenToday = new Set(list.filter(b => b.status !== 'cancelado').map(b => b.time));
-  const free = isOpenDay(d) ? allSlots().filter(t => !takenToday.has(t) && !isTaken(d,t)) : [];
+  const free = isOpenDay(d) ? allSlots(d).filter(t => !takenToday.has(t) && !isTaken(d,t)) : [];
 
   return `
   ${nav}${kpi}
