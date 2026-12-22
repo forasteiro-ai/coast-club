@@ -85,14 +85,20 @@ Deno.serve(async (req) => {
 
   // ---- é pagamento de PLANO? (o id existe em payments) ----
   let ehPlano = false;
-  try {
-    const { data: pay } = await sup
+  {
+    const { data: pay, error: ePay } = await sup
       .from('payments')
       .select('id')
       .eq('id', order)
       .maybeSingle();
+    // erro aqui (grant faltando, rede) NÃO pode virar "não é plano":
+    // isso mandaria o pagamento de plano para confirm_payment e o plano
+    // nunca ativaria. Devolve 400 para a InfinitePay reenviar depois.
+    if (ePay) {
+      return out({ ok: false, error: 'erro_interno', detalhe: String((ePay as any).message || ePay) }, 400);
+    }
     ehPlano = !!pay;
-  } catch (_) { ehPlano = false; }
+  }
 
   if (ehPlano) {
     const { data, error } = await sup.rpc('confirm_plan_payment', {
