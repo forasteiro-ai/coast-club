@@ -74,13 +74,13 @@ alter table public.settings add constraint settings_slot_minutes_chk
 alter table public.settings add column if not exists max_active_per_wa int not null default 1;
 alter table public.settings drop constraint if exists settings_max_wa_chk;
 alter table public.settings add constraint settings_max_wa_chk
-  check (max_active_per_wa between 0 and 20);
+  check (max_active_per_wa between 0 and 10);
 
 -- quantos minutos um horario fica reservado esperando o pagamento
 alter table public.settings add column if not exists hold_minutes int not null default 15;
 alter table public.settings drop constraint if exists settings_hold_chk;
 alter table public.settings add constraint settings_hold_chk
-  check (hold_minutes between 1 and 240);
+  check (hold_minutes between 5 and 120);
 
 -- ---------- serviços ----------
 create table if not exists public.services (
@@ -147,19 +147,14 @@ alter table public.bookings add column if not exists duration_min  int    not nu
 alter table public.bookings add column if not exists service_ids   text[] not null default '{}';
 alter table public.bookings add column if not exists service_names text;
 
--- preenche as reservas antigas que ainda não têm a lista de serviços
-update public.bookings
-   set service_ids = array[service_id],
-       service_names = coalesce(service_names, service_name)
- where (service_ids is null or cardinality(service_ids) = 0)
-   and service_id is not null;
-
-update public.bookings
-   set service_names = service_name
+update public.bookings set duration_min = 60 where duration_min is null or duration_min = 0;
+update public.bookings set service_ids = array[service_id]
+ where (service_ids is null or cardinality(service_ids) = 0) and service_id is not null;
+update public.bookings set service_names = service_name
  where service_names is null and service_name is not null;
 
--- o coração da coisa: um horário só pode ter UM agendamento
--- (o índice simples sai na seção 2 e vira exclusion constraint por faixa)
+-- o coração da coisa: um horário só pode ter UM agendamento ativo.
+-- Se dois clientes tentarem ao mesmo tempo, o banco recusa o segundo.
 create unique index if not exists bookings_slot_uniq
   on public.bookings (date, time) where status <> 'cancelado';
 
@@ -261,62 +256,10 @@ create or replace view public.settings_public as
 
 grant select on public.settings_public to anon, authenticated;
 
--- Grants de tabela (o Supabase já cria isso por padrão para anon/authenticated;
--- declaramos aqui para o schema ser autossuficiente). Quem filtra de verdade é o RLS.
-grant usage on schema public to anon, authenticated;
-grant select on public.services to anon, authenticated;
-grant select, insert, update, delete
-  on public.owners, public.settings, public.services, public.coupons, public.bookings
-  to authenticated;
+-- =====================================================================
+--  SEÇÃO 1b · Dados iniciais: configuração, serviços e cupom
+-- =====================================================================
 
--- ============================================================
---  RPC: pegar uma reserva pelo id (usada pelo link e pelo comprovante)
--- ============================================================
-create or replace function public.get_booking(p_id uuid)
-returns jsonb
-language sql stable security definer set search_path = public
-as $$
-  select to_jsonb(b) from public.bookings b where b.id = p_id;
-$$;
-
--- ============================================================
---  RPC: cancelar uma reserva (o cliente precisa informar o WhatsApp)
--- ============================================================
-create or replace function public.cancel_booking(p_id uuid, p_wa text)
-returns jsonb
-language plpgsql security definer set search_path = public
-as $$
-declare v_row bookings;
-begin
-  select * into v_row from bookings where id = p_id for update;
-  if not found then
-    return jsonb_build_object('ok', false, 'error', 'nao_encontrado');
-  end if;
-  if right(regexp_replace(coalesce(v_row.client_wa, ''), '\D', '', 'g'), 10)
-     <> right(regexp_replace(coalesce(p_wa, ''), '\D', '', 'g'), 10) then
-    return jsonb_build_object('ok', false, 'error', 'whatsapp_nao_confere');
-  end if;
-  if v_row.status = 'cancelado' then
-    return jsonb_build_object('ok', true, 'booking', to_jsonb(v_row));
-  end if;
-  if (v_row.date + v_row.time) at time zone public.store_tz() <= now() then
-    return jsonb_build_object('ok', false, 'error', 'ja_passou');
-  end if;
-
-  update bookings set status = 'cancelado' where id = p_id returning * into v_row;
-  return jsonb_build_object('ok', true, 'booking', to_jsonb(v_row));
-end $$;
-
--- ============================================================
---  Permissões das funções
--- ============================================================
-grant execute on function public.get_booking(uuid)                                     to anon, authenticated;
-grant execute on function public.cancel_booking(uuid, text)                            to anon, authenticated;
-grant execute on function public.is_owner()                                            to authenticated;
-
--- ============================================================
---  Dados iniciais
--- ============================================================
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 update public.settings set owner_name = 'Igor', owner_whats = '(11) 99560-6334'
   where id = 1 and (owner_whats is null or owner_whats = '');
@@ -349,16 +292,6 @@ update public.services set active = false where id = 'pacote';
 
 insert into public.coupons (code, pct) values ('COAST10', 10)
 on conflict (code) do nothing;
-
--- ============================================================
---  IMPORTANTE: troque o e-mail abaixo pelo seu (o que você vai
---  usar para logar no painel) e rode esta linha.
--- ============================================================
--- insert into public.owners (email) values ('seu-email@gmail.com')
---   on conflict (email) do nothing;
-
--- Enquanto você não cadastrar um dono, NINGUÉM lê os agendamentos
--- pela API — só a service_role key (que fica fora do app).
 
 -- ============================================================
 --  PAGAMENTO REAL (InfinitePay)
@@ -403,15 +336,20 @@ begin
      set pay_ref = p_ref,
          pay_url = p_url
    where id = p_id
+     and status = 'pendente'
   returning * into v_row;
+
   if not found then
-    return jsonb_build_object('ok', false, 'error', 'nao_encontrado');
+    return jsonb_build_object('ok', false, 'error', 'nao_encontrado_ou_ja_pago');
   end if;
-  return jsonb_build_object('ok', true, 'code', v_row.code);
+  return jsonb_build_object('ok', true);
 end;
 $$;
 
--- ── 4. confirma o pagamento da reserva ─────────────────────
+-- ── 4. CONFIRMA o pagamento (só o servidor chama) ──────────
+-- É a única função que promove reserva para 'pago'.
+-- O webhook da InfinitePay chega na Edge Function, que chama isto
+-- com a chave de serviço. O anon não tem permissão.
 create or replace function public.confirm_payment(
   p_id     uuid,
   p_ref    text default null,
@@ -471,6 +409,9 @@ begin
 end;
 $$;
 
+-- ── 6. PERMISSÕES ──────────────────────────────────────────
+-- O navegador pode criar reserva (pendente) e ver o valor a pagar.
+-- NUNCA pode confirmar pagamento nem gravar link.
 revoke all on function public.confirm_payment(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.set_payment_link(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.release_expired() from public, anon, authenticated;
@@ -532,14 +473,17 @@ alter table public.bookings add column if not exists duration_min int not null d
 alter table public.bookings add column if not exists service_ids   text[] not null default '{}';
 alter table public.bookings add column if not exists service_names text;
 
+-- reservas antigas: cada uma ocupava 1 hora
 update public.bookings set duration_min = 60 where duration_min is null or duration_min = 0;
 
--- preenche as reservas antigas que só tinham um serviço
 update public.bookings
-   set service_ids = array[service_id],
-       service_names = coalesce(service_names, service_name)
+   set service_ids = array[service_id]
  where (service_ids is null or cardinality(service_ids) = 0)
    and service_id is not null;
+
+update public.bookings
+   set service_names = service_name
+ where service_names is null and service_name is not null;
 
 -- ---------- 4. faixa de tempo que a reserva ocupa ----------
 create or replace function public.slot_span(p_date date, p_time time, p_duration int)
@@ -555,7 +499,7 @@ $$;
 
 drop index if exists public.bookings_slot_uniq;
 
--- ---------- 5. troca o índice único por exclusão de faixa ----------
+-- ---------- 5. troca do índice único por exclusão de faixa ----------
 do $$
 begin
   if not exists (
@@ -593,53 +537,55 @@ declare
 begin
   select array_agg(x order by ord)
     into v_ids
-    from (select distinct id as x, min(ord) as ord
-            from unnest(coalesce(p_service_ids, '{}'::text[])) with ordinality as t(id, ord)
-           group by id) s;
+    from (select distinct on (x) x, ord
+            from unnest(coalesce(p_service_ids, '{}')) with ordinality as t(x, ord)
+           where x is not null and length(trim(x)) > 0
+           order by x, ord) sub;
 
-  if v_ids is null or cardinality(v_ids) = 0 then
-    return jsonb_build_object('ok', false, 'error', 'sem_servico');
+  if v_ids is null or array_length(v_ids, 1) is null then
+    return jsonb_build_object('ok', false, 'error', 'nenhum_servico');
   end if;
 
-  select count(*), sum(price), sum(duration_min), string_agg(name, ' + ' order by name)
-    into v_n, v_base, v_dur, v_names
-    from public.services
+  select sum(price), sum(duration_min), count(*), string_agg(name, ' + ' order by name)
+    into v_base, v_dur, v_n, v_names
+    from services
    where id = any(v_ids) and active;
 
-  if coalesce(v_n, 0) <> cardinality(v_ids) then
-    return jsonb_build_object('ok', false, 'error', 'servico_invalido');
+  if v_n is null or v_n <> array_length(v_ids, 1) then
+    return jsonb_build_object('ok', false, 'error', 'servico_indisponivel');
   end if;
 
   if v_code is not null then
-    select pct into v_pct from public.coupons where code = v_code and active;
-    v_pct := coalesce(v_pct, 0);
+    select pct into v_pct from coupons where code = v_code and active;
+    if v_pct is null then
+      v_pct := 0;
+      v_code := null;
+    end if;
   end if;
 
-  select coalesce(deposit_pct, 100) into v_dep_pct from public.settings where id = 1;
-
-  v_total := round(v_base * (100 - v_pct) / 100.0, 2);
-  v_dep   := round(v_total * v_dep_pct / 100.0, 2);
+  v_dep_pct := (select deposit_pct from settings where id = 1);
+  v_total   := round(v_base * (100 - v_pct) / 100.0, 2);
+  v_dep     := round(v_total * coalesce(v_dep_pct, 0) / 100.0, 2);
 
   return jsonb_build_object(
-    'ok', true,
-    'services', v_n,
-    'base', v_base,
-    'duration', v_dur,
-    'names', v_names,
-    'coupon', case when v_pct > 0 then v_code else null end,
+    'ok',         true,
+    'base',       v_base,
+    'services',   v_n,
+    'names',      v_names,
+    'duration',   coalesce(v_dur, 30),
+    'coupon',     v_code,
     'coupon_pct', v_pct,
-    'total', v_total,
-    'deposit_pct', v_dep_pct,
-    'deposit', v_dep
+    'off',        round(v_base * v_pct / 100.0, 2),
+    'total',      v_total,
+    'deposit_pct', coalesce(v_dep_pct, 0),
+    'deposit',    v_dep,
+    'rest',       round(v_total - v_dep, 2)
   );
 end $$;
 
-grant execute on function public.quote_multi(text[], text) to anon, authenticated;
-
--- compat: cotação de UM serviço (o app antigo chamava quote)
 create or replace function public.quote(p_service_id text, p_coupon text default null)
 returns jsonb
-language sql stable security definer set search_path = public
+language plpgsql security definer set search_path = public
 as $$
 begin
   return public.quote_multi(array[p_service_id], p_coupon);
@@ -685,16 +631,10 @@ create or replace view public.settings_public as
 
 grant select on public.settings_public to anon, authenticated;
 
+
 -- =====================================================================
 --  SEÇÃO 3 · HORÁRIO ESPECIAL POR DATA (ex.: Natal abre 7h)
 -- =====================================================================
-
--- ============================================================
---  Coast Club · Horários especiais por data (dezembro)
---  21 a 24/12/2026: abre 07:00, fecha 19:00
---  20/12 fica FORA: é domingo, continua fechado como todo domingo.
---  Idempotente: pode rodar mais de uma vez.
--- ============================================================
 
 -- ---------- 1. Tabela de exceções ----------
 create table if not exists public.business_hours (
@@ -753,13 +693,15 @@ delete from public.business_hours where date = '2026-12-20';
 -- Conferência: mostra os dias especiais cadastrados
 -- select date, open_hour, close_hour, lunch_hour, note from public.business_hours order by date;
 
+
 -- =====================================================================
 --  SEÇÃO 4 · FECHAR / REABRIR UM DIA PELO PAINEL
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
 -- 1. COLUNA "closed" NA TABELA DE HORÁRIOS ESPECIAIS
---    Com closed=true a linha passa a significar "esse dia não abre".
+--    Hoje a tabela guarda open_hour/close_hour (ex.: 7h no Natal).
+--    Com closed=true ela passa a significar "esse dia não abre".
 -- ---------------------------------------------------------------------
 alter table public.business_hours add column if not exists closed boolean not null default false;
 alter table public.business_hours add column if not exists note text;
@@ -790,9 +732,6 @@ create policy bh_write on public.business_hours for all to authenticated
 grant select on public.business_hours to anon, authenticated;
 grant insert, update, delete on public.business_hours to authenticated;
 
--- ---------------------------------------------------------------------
--- 3. O DONO FECHA E REABRE UM DIA
--- ---------------------------------------------------------------------
 create or replace function public.owner_close_day(p_date date, p_note text default null)
 returns jsonb
 language plpgsql security definer set search_path = public
@@ -1033,19 +972,47 @@ $$;
 create table if not exists public.club_config (
   id                  int primary key default 1 check (id = 1),
   cycle_days          int not null default 30,      -- duração do ciclo do plano
-  credits_per_cycle   int not null default 4,       -- cortes por ciclo (padrão dos planos)
-  loyalty_target      int not null default 10,      -- atendimentos com corte até o prêmio
-  credit_requires_cut boolean not null default true, -- crédito só sai com corte na reserva
-  reward_service_id   text references public.services(id), -- serviço do prêmio
-  grace_days          int not null default 0,       -- dias de tolerância após o fim do ciclo
+  credits_per_cycle   int not null default 4,       -- créditos por ciclo
+  loyalty_target      int not null default 10,      -- pontos para ganhar o prêmio
+  credit_requires_cut boolean not null default true,-- crédito exige corte no atendimento
+  reward_service_id   text references public.services(id) on delete set null,
+  grace_days          int not null default 0,       -- dias de tolerância após o vencimento
   updated_at          timestamptz not null default now()
 );
 
 insert into public.club_config (id) values (1) on conflict (id) do nothing;
 
+-- o prêmio padrão é o corte adulto, se ele existir
+update public.club_config
+   set reward_service_id = 'corte-adulto'
+ where id = 1 and reward_service_id is null
+   and exists (select 1 from public.services where id = 'corte-adulto');
+
+-- quais serviços contam como "corte" (os que validam o crédito)
+-- Um serviço pode ser marcado como corte direto na tabela services.
+alter table public.services add column if not exists is_cut boolean not null default false;
+
+update public.services set is_cut = true
+ where id in ('corte-adulto', 'corte-infantil') and is_cut = false;
+
+alter table public.club_config drop constraint if exists club_config_chk;
+alter table public.club_config add constraint club_config_chk check (
+      cycle_days between 1 and 365
+  and credits_per_cycle between 1 and 60
+  and loyalty_target between 2 and 100
+  and grace_days between 0 and 90
+);
+
 alter table public.club_config enable row level security;
+
 drop policy if exists club_config_read on public.club_config;
-create policy club_config_read on public.club_config for select to anon, authenticated using (true);
+create policy club_config_read on public.club_config for select to anon, authenticated
+  using (true);
+
+drop policy if exists club_config_write on public.club_config;
+create policy club_config_write on public.club_config for update to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
 grant select on public.club_config to anon, authenticated;
 grant update on public.club_config to authenticated;
 
@@ -1053,25 +1020,33 @@ grant update on public.club_config to authenticated;
 -- 3. CATÁLOGO DE PLANOS (editável no painel)
 -- ---------------------------------------------------------------------
 create table if not exists public.plans (
-  id            text primary key,
-  name          text not null,
-  price_cents   int not null check (price_cents >= 0),
-  credits       int not null default 4,
-  includes      text,           -- "Corte", "Corte + Barba"...
-  active        boolean not null default true,
-  sort          int not null default 0,
-  created_at    timestamptz not null default now()
+  id           text primary key,
+  name         text not null,
+  price_cents  int  not null check (price_cents > 0),
+  credits      int  not null default 4 check (credits > 0),
+  includes     text,                    -- descrição do que está incluído
+  active       boolean not null default true,
+  sort         int not null default 0,
+  created_at   timestamptz not null default now()
 );
 
 insert into public.plans (id, name, price_cents, credits, includes, sort) values
-  ('corte',       'Plano Corte',                 13000, 4, 'Corte', 1),
-  ('corte-barba', 'Plano Corte + Barba',         21000, 4, 'Corte + Barba', 2),
-  ('completo',    'Plano Corte + Barba + Sobrancelha', 26000, 4, 'Corte + Barba + Sobrancelha', 3)
+  ('corte',     'Plano Corte',                  13000, 4, 'Corte',                          1),
+  ('corte-barba','Plano Corte + Barba',         21000, 4, 'Corte + Barba',                  2),
+  ('completo',  'Plano Corte + Barba + Sobrancelha', 26000, 4,
+                'Corte + Barba + Sobrancelha',                            3)
 on conflict (id) do nothing;
 
 alter table public.plans enable row level security;
+
 drop policy if exists plans_read on public.plans;
-create policy plans_read on public.plans for select to anon, authenticated using (true);
+create policy plans_read on public.plans for select to anon, authenticated
+  using (active or public.is_owner());
+
+drop policy if exists plans_write on public.plans;
+create policy plans_write on public.plans for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
 grant select on public.plans to anon, authenticated;
 grant insert, update, delete on public.plans to authenticated;
 
@@ -1137,19 +1112,24 @@ create table if not exists public.subscriptions (
   plan_id      text not null references public.plans(id),
   status       text not null default 'pendente'
                check (status in ('pendente','ativo','expirado','cancelado')),
-  credits_total int not null default 0,
-  credits_used  int not null default 0,
   cycle_start  timestamptz,
   cycle_end    timestamptz,
-  created_at   timestamptz not null default now()
+  credits_total int not null default 0,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
 );
 
-create index if not exists subscriptions_customer_idx on public.subscriptions (customer, created_at desc);
+create index if not exists subscriptions_customer_idx
+  on public.subscriptions (customer, status);
+
+-- só pode existir UMA assinatura ativa por cliente
+create unique index if not exists subscriptions_one_active
+  on public.subscriptions (customer) where status = 'ativo';
 
 alter table public.subscriptions enable row level security;
 
-drop policy if exists subscriptions_self_read on public.subscriptions;
-create policy subscriptions_self_read on public.subscriptions for select to authenticated
+drop policy if exists subs_self_read on public.subscriptions;
+create policy subs_self_read on public.subscriptions for select to authenticated
   using (customer = auth.uid() or public.is_owner());
 
 grant select on public.subscriptions to authenticated;
@@ -1187,35 +1167,39 @@ grant select on public.payments to authenticated;
 --    É a ÚNICA fonte de verdade de crédito e de ponto.
 -- ---------------------------------------------------------------------
 create table if not exists public.visits (
-  id           uuid primary key default gen_random_uuid(),
-  customer     uuid references public.profiles(id) on delete set null,
-  booking_id   uuid references public.bookings(id) on delete set null,
-  service_ids  text[] not null default '{}',
-  has_cut      boolean not null default false,
-  used_credit  boolean not null default false,
-  is_reward    boolean not null default false,
-  price_cents  int not null default 0,
-  note         text,
-  created_by   uuid,
-  created_at   timestamptz not null default now()
+  id          uuid primary key default gen_random_uuid(),
+  customer    uuid references public.profiles(id) on delete set null,
+  booking_id  uuid references public.bookings(id) on delete set null,
+  service_ids text[] not null default '{}',
+  has_cut     boolean not null default false,
+  kind        text not null check (kind in ('credito','avulso','premio')),
+  price_cents int not null default 0,     -- quanto o cliente pagou na hora (avulso)
+  used_credit boolean not null default false,
+  gave_point  boolean not null default false,
+  note        text,
+  created_by  uuid,                        -- quem deu baixa (dono)
+  created_at  timestamptz not null default now()
 );
 
 create index if not exists visits_customer_idx on public.visits (customer, created_at desc);
 
 alter table public.visits enable row level security;
 
-drop policy if exists visits_self_read on public.visits;
-create policy visits_self_read on public.visits for select to authenticated
+drop policy if exists visits_read on public.visits;
+create policy visits_read on public.visits for select to authenticated
   using (customer = auth.uid() or public.is_owner());
 
 grant select on public.visits to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 8. FIDELIDADE (contador corrente + histórico de prêmios)
+--    loyalty_points guarda o contador de 0 a (target-1).
+--    rewards guarda cada prêmio ganho e se já foi usado.
 -- ---------------------------------------------------------------------
 create table if not exists public.loyalty_points (
   customer   uuid primary key references public.profiles(id) on delete cascade,
-  points     int not null default 0,
+  points     int not null default 0 check (points >= 0),
+  lifetime   int not null default 0,       -- total histórico, nunca zera
   updated_at timestamptz not null default now()
 );
 
@@ -1228,16 +1212,19 @@ create policy loyalty_self_read on public.loyalty_points for select to authentic
 grant select on public.loyalty_points to authenticated;
 
 create table if not exists public.rewards (
-  id         uuid primary key default gen_random_uuid(),
-  customer   uuid not null references public.profiles(id) on delete cascade,
-  service_id text references public.services(id),
-  status     text not null default 'disponivel'
-             check (status in ('disponivel','usado','cancelado')),
-  created_at timestamptz not null default now(),
-  used_at    timestamptz
+  id          uuid primary key default gen_random_uuid(),
+  customer    uuid not null references public.profiles(id) on delete cascade,
+  service_id  text references public.services(id) on delete set null,
+  label       text not null default 'Corte simples',
+  status      text not null default 'disponivel'
+              check (status in ('disponivel','usado','cancelado')),
+  earned_at   timestamptz not null default now(),
+  used_at     timestamptz,
+  used_visit  uuid references public.visits(id) on delete set null
 );
 
-create index if not exists rewards_customer_idx on public.rewards (customer, status);
+create index if not exists rewards_customer_idx
+  on public.rewards (customer, status);
 
 alter table public.rewards enable row level security;
 
@@ -1248,7 +1235,8 @@ create policy rewards_self_read on public.rewards for select to authenticated
 grant select on public.rewards to authenticated;
 
 -- ---------------------------------------------------------------------
--- 9. CARTÃO DO CLIENTE: tudo o que a área do cliente mostra, numa RPC
+-- 9. CARTAO DO CLIENTE: tudo o que a área do cliente mostra, numa RPC
+--    Devolve plano, créditos, vencimento, pontos e prêmios.
 -- ---------------------------------------------------------------------
 create or replace function public.my_card()
 returns jsonb
@@ -1260,77 +1248,90 @@ as $$
       from public.subscriptions s
       join public.plans p on p.id = s.plan_id
      where s.customer = auth.uid() and s.status = 'ativo'
-     order by s.created_at desc
      limit 1
   ),
-  hist as (
+  usados as (
     select count(*)::int as n
       from public.visits v
      where v.customer = auth.uid()
+       and v.used_credit
+       and v.created_at >= coalesce((select cycle_start from sub), now())
   ),
   lp as (select * from public.loyalty_points where customer = auth.uid())
   select jsonb_build_object(
-    'ok', true,
-    'profile', (select jsonb_build_object('id', p.id, 'name', p.name, 'wa', p.wa, 'email', p.email)
-                  from public.profiles p where p.id = auth.uid()),
-    'plan', (select jsonb_build_object(
-                      'id', s.id, 'plan_id', s.plan_id, 'name', s.plan_name, 'includes', s.includes,
-                      'status', s.status,
-                      'cycle_start', s.cycle_start, 'cycle_end', s.cycle_end,
-                      'days_left', greatest(0, ceil(extract(epoch from (s.cycle_end - now())) / 86400))::int,
-                      'credits_total', s.credits_total,
-                      'credits_used', s.credits_used,
-                      'credits_left', greatest(0, s.credits_total - s.credits_used)
-                    ) from sub s),
-    'points', coalesce((select points from lp), 0),
-    'loyalty_target', (select loyalty_target from cfg),
+    'profile', (
+      select jsonb_build_object('name', p.name, 'wa', p.wa, 'email', p.email)
+        from public.profiles p where p.id = auth.uid()
+    ),
+    'plan', (
+      select jsonb_build_object(
+        'name', s.plan_name, 'includes', s.includes,
+        'status', s.status,
+        'cycle_start', s.cycle_start,
+        'cycle_end', s.cycle_end,
+        'days_left', greatest(0, ceil(extract(epoch from (s.cycle_end - now()))/86400))::int,
+        'credits_total', s.credits_total,
+        'credits_used', (select n from usados),
+        'credits_left', greatest(0, s.credits_total - (select n from usados))
+      ) from sub s
+    ),
+    'loyalty', jsonb_build_object(
+      'points', coalesce((select points from lp), 0),
+      'target', (select loyalty_target from cfg),
+      'lifetime', coalesce((select lifetime from lp), 0),
+      'to_next', greatest(0, (select loyalty_target from cfg) - coalesce((select points from lp), 0))
+    ),
     'rewards', coalesce((
-       select jsonb_agg(jsonb_build_object('id', r.id, 'service_id', r.service_id,
-                                           'service', (select name from public.services where id = r.service_id),
-                                           'created_at', r.created_at)
-                        order by r.created_at)
-         from public.rewards r
-        where r.customer = auth.uid() and r.status = 'disponivel'
+      select jsonb_agg(jsonb_build_object(
+               'id', r.id, 'label', r.label, 'service_id', r.service_id,
+               'earned_at', r.earned_at)
+             order by r.earned_at desc)
+        from public.rewards r
+       where r.customer = auth.uid() and r.status = 'disponivel'
     ), '[]'::jsonb),
-    'visits', coalesce((select n from hist), 0),
-    'plans', coalesce((
-       select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'price_cents', p.price_cents,
-                                           'credits', p.credits, 'includes', p.includes)
-                        order by p.sort, p.name)
-         from public.plans p where p.active
+    'history', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'at', v.created_at, 'kind', v.kind,
+               'services', v.service_ids, 'used_credit', v.used_credit,
+               'gave_point', v.gave_point)
+             order by v.created_at desc)
+        from (select * from public.visits
+               where customer = auth.uid()
+               order by created_at desc limit 20) v
     ), '[]'::jsonb)
   );
 $$;
 
-revoke all on function public.my_card() from public, anon;
 grant execute on function public.my_card() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 10. O CLIENTE PEDE O PLANO (cria assinatura pendente + cobrança)
+--     O plano NÃO fica ativo aqui. Só ativa quando o pagamento confirma.
 -- ---------------------------------------------------------------------
 create or replace function public.request_plan(p_plan_id text)
 returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_plan public.plans;
-  v_sub  public.subscriptions;
-  v_pay  public.payments;
+  v_plan plans;
+  v_sub  subscriptions;
+  v_pay  payments;
 begin
   if auth.uid() is null then
     return jsonb_build_object('ok', false, 'error', 'nao_autenticado');
   end if;
 
-  select * into v_plan from public.plans where id = p_plan_id and active;
+  select * into v_plan from plans where id = p_plan_id and active;
   if not found then
-    return jsonb_build_object('ok', false, 'error', 'plano_invalido');
+    return jsonb_build_object('ok', false, 'error', 'plano_inexistente');
   end if;
 
+  -- já tem plano ativo? não deixa assinar de novo por cima
   if exists (select 1 from subscriptions where customer = auth.uid() and status = 'ativo') then
     return jsonb_build_object('ok', false, 'error', 'ja_tem_plano_ativo');
   end if;
 
-  -- reaproveita a assinatura pendente do mesmo plano, se houver
+  -- reaproveita uma pendente do mesmo plano, se houver
   select * into v_sub from subscriptions
    where customer = auth.uid() and status = 'pendente' and plan_id = p_plan_id
    order by created_at desc limit 1;
@@ -1341,73 +1342,96 @@ begin
     returning * into v_sub;
   end if;
 
-  select * into v_pay from payments
-   where customer = auth.uid() and subscription = v_sub.id and status = 'pendente'
-   order by created_at desc limit 1;
+  insert into payments (customer, subscription, plan_id, amount_cents, status)
+  values (auth.uid(), v_sub.id, p_plan_id, v_plan.price_cents, 'pendente')
+  returning * into v_pay;
 
-  if not found then
-    insert into payments (customer, subscription, plan_id, amount_cents, status)
-    values (auth.uid(), v_sub.id, p_plan_id, v_plan.price_cents, 'pendente')
-    returning * into v_pay;
-  end if;
-
-  return jsonb_build_object('ok', true, 'payment', v_pay.id, 'subscription', v_sub.id,
-                            'plan_name', v_plan.name, 'amount_cents', v_plan.price_cents);
+  return jsonb_build_object(
+    'ok', true,
+    'subscription', v_sub.id,
+    'payment', v_pay.id,
+    'amount_cents', v_plan.price_cents,
+    'plan_name', v_plan.name
+  );
 end;
 $$;
 
-revoke all on function public.request_plan(text) from public, anon;
 grant execute on function public.request_plan(text) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 11. CONFIRMA O PAGAMENTO E ATIVA O CICLO
+--     Chamada pela Edge Function (chave de serviço) e pelo dono no painel.
+--     NUNCA pelo cliente.
 -- ---------------------------------------------------------------------
 create or replace function public.activate_plan(
   p_subscription uuid,
   p_payment      uuid default null,
-  p_paid_cents   int  default null
+  p_paid_cents   int default null
 ) returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_sub public.subscriptions;
-  v_cfg public.club_config;
-  v_pl  public.plans;
+  v_sub  subscriptions;
+  v_cfg  club_config;
+  v_plan plans;
+  v_start timestamptz;
 begin
-  select * into v_sub from subscriptions where id = p_subscription for update;
+  select * into v_cfg from club_config where id = 1;
+  select * into v_sub from subscriptions where id = p_subscription;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'assinatura_inexistente');
   end if;
 
-  if v_sub.status = 'ativo' and v_sub.cycle_end is not null and v_sub.cycle_end > now() then
-    return jsonb_build_object('ok', false, 'error', 'ciclo_ainda_vigente', 'cycle_end', v_sub.cycle_end);
+  -- BUG QUE ISSO EVITA: se o ciclo ainda está vigente e a gente reinicia
+  -- cycle_start = now(), os atendimentos já usados saem da contagem e o
+  -- cliente ganha 4 créditos novos sem pagar. Então: ciclo vigente NÃO
+  -- ativa de novo. Só renova quando venceu (ou está na tolerância).
+  if v_sub.status = 'ativo' and v_sub.cycle_end > now() then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'ciclo_ainda_vigente',
+      'cycle_end', v_sub.cycle_end
+    );
   end if;
 
-  select * into v_cfg from club_config where id = 1;
-  select * into v_pl from plans where id = v_sub.plan_id;
+  v_start := now();
 
-  update subscriptions
-     set status        = 'ativo',
-         credits_total = coalesce(nullif(v_sub.credits_total, 0), v_pl.credits, v_cfg.credits_per_cycle),
-         credits_used  = 0,
-         cycle_start   = now(),
-         cycle_end     = now() + make_interval(days => coalesce(v_cfg.cycle_days, 30))
-   where id = v_sub.id
-  returning * into v_sub;
+  -- BUG QUE ISSO EVITA: a assinatura pode ter sido criada sem credits_total
+  -- (insert manual, versao antiga do fluxo). Sem isto o cliente ativava o
+  -- plano e ficava com 0 créditos. O número de créditos vem SEMPRE do plano.
+  select * into v_plan from plans where id = v_sub.plan_id;
+
+  begin
+    update subscriptions
+       set status = 'ativo',
+           cycle_start = v_start,
+           cycle_end   = v_start + make_interval(days => coalesce(v_cfg.cycle_days, 30)),
+           credits_total = coalesce(v_plan.credits, nullif(v_sub.credits_total, 0), 4),
+           updated_at  = now()
+     where id = p_subscription
+    returning * into v_sub;
+  exception when unique_violation then
+    return jsonb_build_object('ok', false, 'error', 'ja_tem_plano_ativo');
+  end;
 
   if p_payment is not null then
     update payments
-       set status = 'pago', paid_at = now(),
-           amount_cents = coalesce(p_paid_cents, amount_cents)
+       set status = 'pago',
+           paid_at = now(),
+           raw = coalesce(raw, '{}'::jsonb) || jsonb_build_object('paid_cents', p_paid_cents)
      where id = p_payment;
   end if;
 
-  return jsonb_build_object('ok', true, 'subscription', v_sub.id, 'cycle_end', v_sub.cycle_end,
-                            'credits', v_sub.credits_total);
+  return jsonb_build_object(
+    'ok', true,
+    'cycle_start', v_sub.cycle_start,
+    'cycle_end', v_sub.cycle_end,
+    'credits_total', v_sub.credits_total
+  );
 end;
 $$;
 
--- ativar pelo painel: o dono marca o pagamento como recebido
+-- o cliente NÃO executa isso; só o dono (checado dentro) e o serviço
 create or replace function public.owner_activate_plan(p_subscription uuid, p_payment uuid default null)
 returns jsonb
 language plpgsql security definer set search_path = public
@@ -1420,100 +1444,155 @@ begin
 end;
 $$;
 
-revoke all on function public.owner_activate_plan(uuid, uuid) from public, anon;
 grant execute on function public.owner_activate_plan(uuid, uuid) to authenticated;
+-- activate_plan é INTERNA: só owner_activate_plan e a Edge Function chamam
+revoke all on function public.activate_plan(uuid, uuid, int) from public;
+revoke all on function public.activate_plan(uuid, uuid, int) from anon, authenticated;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 12. DAR BAIXA NO ATENDIMENTO — o coração do sistema
+--     É isto que (a) desconta crédito, (b) soma ponto, (c) entrega prêmio
+--     e (d) consome um prêmio. Só o dono executa.
 -- ---------------------------------------------------------------------
 create or replace function public.owner_checkout(
-  p_customer   uuid,
+  p_customer    uuid,
   p_service_ids text[],
-  p_use_credit boolean default false,
-  p_booking_id uuid default null,
-  p_price_cents int default null,
-  p_plan_id    text default null,
-  p_note       text default null
+  p_use_credit  boolean default null,   -- null = decide pela regra
+  p_use_reward  uuid default null,      -- id do prêmio a usar
+  p_price_cents int default null,       -- valor cobrado, no avulso
+  p_booking_id  uuid default null,
+  p_note        text default null
 ) returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_cfg  public.club_config;
-  v_sub  public.subscriptions;
-  v_pl   public.plans;
-  v_has_cut boolean := false;
+  v_cfg      club_config;
+  v_has_cut  boolean;
+  v_sub      subscriptions;
+  v_usados   int;
+  v_lp       loyalty_points;
+  v_gives    boolean;
+  v_visit    visits;
+  v_reward   rewards;
+  v_kind     text;
   v_used_cred boolean := false;
-  v_gives boolean := false;
-  v_lp   public.loyalty_points;
-  v_pts  int;
-  v_visit uuid;
-  v_names text;
 begin
   if not public.is_owner() then
     return jsonb_build_object('ok', false, 'error', 'sem_permissao');
   end if;
+  if p_customer is null or coalesce(array_length(p_service_ids,1),0) = 0 then
+    return jsonb_build_object('ok', false, 'error', 'dados_incompletos');
+  end if;
 
   select * into v_cfg from club_config where id = 1;
 
-  -- a reserva tem corte?
+  -- o atendimento tem corte dentro? é isso que define crédito e ponto
   select exists (
-    select 1 from public.services s
-     where s.id = any(coalesce(p_service_ids, '{}'::text[]))
-       and coalesce(s.is_cut, false)
+    select 1 from services s
+     where s.id = any(p_service_ids) and s.is_cut
   ) into v_has_cut;
 
-  select string_agg(name, ' + ' order by name) into v_names
-    from public.services where id = any(coalesce(p_service_ids, '{}'::text[]));
-
-  -- assinatura ativa do cliente
-  select * into v_sub from subscriptions
-   where customer = p_customer and status = 'ativo'
-   order by created_at desc limit 1;
-
-  if p_use_credit then
+  -- ---------- usando prêmio ----------
+  if p_use_reward is not null then
+    select * into v_reward from rewards
+     where id = p_use_reward and customer = p_customer and status = 'disponivel'
+     for update;
     if not found then
-      return jsonb_build_object('ok', false, 'error', 'sem_plano');
+      return jsonb_build_object('ok', false, 'error', 'premio_indisponivel');
     end if;
-    if v_sub.cycle_end is not null and v_sub.cycle_end < now() then
-      return jsonb_build_object('ok', false, 'error', 'plano_expirado');
+    v_kind := 'premio';
+    v_used_cred := false;
+    v_gives := false;   -- prêmio não gera ponto
+  else
+    -- ---------- decidindo crédito ----------
+    select * into v_sub from subscriptions
+     where customer = p_customer and status = 'ativo'
+       and cycle_end + make_interval(days => coalesce(v_cfg.grace_days,0)) > now()
+     limit 1;
+
+    if p_use_credit is true and v_sub.id is null then
+      return jsonb_build_object('ok', false, 'error', 'sem_plano_ativo');
     end if;
-    if v_sub.credits_used >= v_sub.credits_total then
-      return jsonb_build_object('ok', false, 'error', 'sem_credito');
+
+    -- REGRA DE PRODUTO: os créditos acabaram, o cliente PODE continuar sendo
+    -- atendido pagando avulso. Devolver erro aqui travaria o Igor no balcão,
+    -- com o cliente na cadeira. Só o pedido EXPLÍCITO de crédito (p_use_credit
+    -- = true) é recusado quando não há saldo.
+    if v_sub.id is not null and v_has_cut
+       and (not v_cfg.credit_requires_cut or v_has_cut) then
+      select count(*)::int into v_usados from visits
+       where customer = p_customer and used_credit
+         and created_at >= v_sub.cycle_start;
+
+      if v_usados < v_sub.credits_total then
+        v_used_cred := true;
+      elsif p_use_credit is true then
+        return jsonb_build_object('ok', false, 'error', 'sem_credito');
+      end if;
     end if;
-    if coalesce(v_cfg.credit_requires_cut, true) and not v_has_cut then
-      return jsonb_build_object('ok', false, 'error', 'credito_exige_corte');
-    end if;
-    update subscriptions set credits_used = credits_used + 1 where id = v_sub.id;
-    v_used_cred := true;
+
+    v_kind := case when v_used_cred then 'credito' else 'avulso' end;
+    v_gives := v_has_cut;   -- ponto só se teve corte
   end if;
 
-  -- ponto de fidelidade: só atendimento COM CORTE (e não sendo prêmio)
-  v_gives := v_has_cut;
+  -- ---------- grava o atendimento ----------
+  insert into visits (
+    customer, booking_id, service_ids, has_cut, kind,
+    price_cents, used_credit, gave_point, note, created_by
+  ) values (
+    p_customer, p_booking_id, p_service_ids, v_has_cut, v_kind,
+    coalesce(p_price_cents, 0), v_used_cred, v_gives, p_note, auth.uid()
+  ) returning * into v_visit;
 
-  insert into visits (customer, booking_id, service_ids, has_cut, used_credit, price_cents, note, created_by)
-  values (p_customer, p_booking_id, coalesce(p_service_ids, '{}'::text[]), v_has_cut,
-          v_used_cred, coalesce(p_price_cents, 0), p_note, auth.uid())
-  returning id into v_visit;
+  -- ---------- fidelidade ----------
+  insert into loyalty_points (customer, points, lifetime)
+  values (p_customer, 0, 0)
+  on conflict (customer) do nothing;
 
   if v_gives then
-    insert into loyalty_points (customer, points) values (p_customer, 1)
-    on conflict (customer) do update set points = loyalty_points.points + 1, updated_at = now();
+    select * into v_lp from loyalty_points where customer = p_customer for update;
 
-    select * into v_lp from loyalty_points where customer = p_customer;
-    if v_lp.points >= coalesce(v_cfg.loyalty_target, 10) then
-      insert into rewards (customer, service_id)
-      values (p_customer, v_cfg.reward_service_id);
-      update loyalty_points set points = 0, updated_at = now() where customer = p_customer;
+    if v_lp.points + 1 >= v_cfg.loyalty_target then
+      -- fechou a meta: zera o contador e emite o prêmio
+      update loyalty_points
+         set points = 0,
+             lifetime = lifetime + 1,
+             updated_at = now()
+       where customer = p_customer;
+
+      insert into rewards (customer, service_id, label)
+      values (
+        p_customer,
+        v_cfg.reward_service_id,
+        coalesce((select name from services where id = v_cfg.reward_service_id), 'Corte simples')
+      );
+    else
+      update loyalty_points
+         set points = points + 1,
+             lifetime = lifetime + 1,
+             updated_at = now()
+       where customer = p_customer;
     end if;
   end if;
 
-  return jsonb_build_object('ok', true, 'visit', v_visit, 'used_credit', v_used_cred,
-                            'has_cut', v_has_cut, 'gives_point', v_gives);
+  -- ---------- consome o prêmio usado ----------
+  if p_use_reward is not null then
+    update rewards
+       set status = 'usado', used_at = now(), used_visit = v_visit.id
+     where id = p_use_reward;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'visit', v_visit.id,
+    'kind', v_kind,
+    'used_credit', v_used_cred,
+    'gave_point', v_gives
+  );
 end;
 $$;
 
-revoke all on function public.owner_checkout(uuid, text[], boolean, uuid, int, uuid, text)
-  from public, anon;
 grant execute on function public.owner_checkout(uuid, text[], boolean, uuid, int, uuid, text)
   to authenticated;
 
@@ -1527,34 +1606,59 @@ as $$
   select coalesce(jsonb_agg(x order by x->>'name'), '[]'::jsonb)
   from (
     select jsonb_build_object(
-             'id', p.id, 'name', p.name, 'wa', p.wa, 'email', p.email,
-             'points', coalesce(lp.points, 0),
-             'sub_id', s.id, 'plan_id', s.plan_id, 'plan_name', pl.name,
-             'cycle_end', s.cycle_end,
-             'credits_left', greatest(0, s.credits_total - s.credits_used),
-             'credits_total', s.credits_total,
-             'rewards', coalesce((select count(*) from rewards r where r.customer = p.id and r.status = 'disponivel'), 0)
-           ) as x
-      from public.profiles p
-      left join public.loyalty_points lp on lp.customer = p.id
-      left join lateral (
-        select * from public.subscriptions s2
-         where s2.customer = p.id and s2.status = 'ativo'
-         order by s2.created_at desc limit 1
-      ) s on true
-      left join public.plans pl on pl.id = s.plan_id
-     where p_search is null or trim(p_search) = ''
-        or p.name ilike '%' || p_search || '%'
-        or p.wa ilike '%' || p_search || '%'
-        or p.email ilike '%' || p_search || '%'
+      'id', p.id,
+      'name', p.name,
+      'wa', p.wa,
+      'email', p.email,
+      'created_at', p.created_at,
+      'plan', (select s.plan_id from subscriptions s
+                where s.customer = p.id and s.status='ativo' limit 1),
+      'sub_id', (select s.id from subscriptions s
+                  where s.customer = p.id and s.status in ('ativo','pendente')
+                  order by (s.status='ativo') desc, s.created_at desc limit 1),
+      'sub_status', (select s.status from subscriptions s
+                  where s.customer = p.id and s.status in ('ativo','pendente')
+                  order by (s.status='ativo') desc, s.created_at desc limit 1),
+      'sub_plan_name', (select pl.name from subscriptions s
+                  join plans pl on pl.id = s.plan_id
+                  where s.customer = p.id and s.status='pendente'
+                  order by s.created_at desc limit 1),
+      'sub_price', (select pl.price_cents from subscriptions s
+                  join plans pl on pl.id = s.plan_id
+                  where s.customer = p.id and s.status='pendente'
+                  order by s.created_at desc limit 1),
+      'plan_name', (select pl.name from subscriptions s
+                     join plans pl on pl.id = s.plan_id
+                    where s.customer = p.id and s.status='ativo' limit 1),
+      'cycle_end', (select s.cycle_end from subscriptions s
+                     where s.customer = p.id and s.status='ativo' limit 1),
+      'credits_left', (
+        select greatest(0, s.credits_total - (
+          select count(*) from visits v where v.customer = p.id
+             and v.used_credit and v.created_at >= s.cycle_start))
+          from subscriptions s where s.customer = p.id and s.status='ativo' limit 1),
+      'points', coalesce((select points from loyalty_points where customer = p.id), 0),
+      'lifetime', coalesce((select lifetime from loyalty_points where customer = p.id), 0),
+      'rewards', coalesce((
+        select count(*) from rewards r where r.customer = p.id and r.status='disponivel'), 0),
+      'visits', (select count(*) from visits v where v.customer = p.id)
+    ) as x
+    from profiles p
+    where public.is_owner()
+      and (p_search is null or p_search = ''
+           or p.name ilike '%'||p_search||'%'
+           or coalesce(p.wa,'') ilike '%'||p_search||'%'
+           or coalesce(p.email,'') ilike '%'||p_search||'%')
   ) t;
 $$;
 
-revoke all on function public.owner_customers(text) from public, anon;
 grant execute on function public.owner_customers(text) to authenticated;
 
+
 -- ---------------------------------------------------------------------
--- 13b. CARTÃO DE UM CLIENTE (para a tela de Baixa do painel)
+-- 13b. O DONO VE O CARTAO DE UM CLIENTE ESPECIFICO
+--      Usado na tela de dar baixa: mostra créditos e prêmios daquele
+--      cliente antes de confirmar o atendimento.
 -- ---------------------------------------------------------------------
 create or replace function public.owner_customer_card(p_customer uuid)
 returns jsonb
@@ -1566,31 +1670,38 @@ as $$
       from public.subscriptions s
       join public.plans p on p.id = s.plan_id
      where s.customer = p_customer and s.status = 'ativo'
-     order by s.created_at desc limit 1
-  )
+     limit 1
+  ),
+  usados as (
+    select count(*)::int as n from public.visits v
+     where v.customer = p_customer and v.used_credit
+       and v.created_at >= coalesce((select cycle_start from sub), now())
+  ),
+  lp as (select * from public.loyalty_points where customer = p_customer)
   select case when not public.is_owner() then
            jsonb_build_object('ok', false, 'error', 'sem_permissao')
          else jsonb_build_object(
-           'ok', true,
-           'profile', (select jsonb_build_object('id', p.id, 'name', p.name, 'wa', p.wa, 'email', p.email)
-                         from public.profiles p where p.id = p_customer),
-           'plan', (select jsonb_build_object(
-                             'id', s.id, 'plan_id', s.plan_id, 'name', s.plan_name, 'includes', s.includes,
-                             'cycle_end', s.cycle_end,
-                             'credits_total', s.credits_total, 'credits_used', s.credits_used,
-                             'credits_left', greatest(0, s.credits_total - s.credits_used)
-                           ) from sub s),
-           'points', coalesce((select points from public.loyalty_points where customer = p_customer), 0),
-           'loyalty_target', (select loyalty_target from cfg),
-           'rewards', coalesce((
-              select jsonb_agg(jsonb_build_object('id', r.id, 'service_id', r.service_id,
-                                                  'service', (select name from public.services where id = r.service_id),
-                                                  'created_at', r.created_at) order by r.created_at)
-                from public.rewards r where r.customer = p_customer and r.status = 'disponivel'
-           ), '[]'::jsonb),
-           'visits', coalesce((select count(*) from public.visits v where v.customer = p_customer), 0)
-         )
-  end;
+    'ok', true,
+    'profile', (select jsonb_build_object('name', p.name, 'wa', p.wa, 'email', p.email)
+                  from public.profiles p where p.id = p_customer),
+    'plan', (select jsonb_build_object(
+               'name', s.plan_name, 'includes', s.includes,
+               'credits_total', s.credits_total,
+               'credits_used', (select n from usados),
+               'credits_left', greatest(0, s.credits_total - (select n from usados)),
+               'cycle_end', s.cycle_end)
+             from sub s),
+    'loyalty', jsonb_build_object(
+      'points', coalesce((select points from lp), 0),
+      'target', (select loyalty_target from cfg),
+      'lifetime', coalesce((select lifetime from lp), 0),
+      'to_next', greatest(0, (select loyalty_target from cfg) - coalesce((select points from lp), 0))),
+    'rewards', coalesce((
+      select jsonb_agg(jsonb_build_object('id', r.id, 'label', r.label)
+             order by r.earned_at desc)
+        from public.rewards r
+       where r.customer = p_customer and r.status = 'disponivel'), '[]'::jsonb)
+  ) end;
 $$;
 
 revoke all on function public.owner_customer_card(uuid) from public, anon;
@@ -1598,138 +1709,34 @@ grant execute on function public.owner_customer_card(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 14. EXPIRAÇÃO AUTOMÁTICA DO CICLO
+--     Não apaga nada: só marca 'expirado' quando o ciclo venceu.
+--     Agende no painel do Supabase (Cron) ou rode manualmente.
 -- ---------------------------------------------------------------------
 create or replace function public.expire_plans()
 returns int
 language plpgsql security definer set search_path = public
 as $$
-declare v_cfg public.club_config; v_n int;
+declare
+  v_cfg club_config;
+  v_n int;
 begin
   select * into v_cfg from club_config where id = 1;
-  with vencidas as (
+  with vencidos as (
     update subscriptions
-       set status = 'expirado'
+       set status = 'expirado', updated_at = now()
      where status = 'ativo'
-       and cycle_end is not null
-       and cycle_end + make_interval(days => coalesce(v_cfg.grace_days, 0)) < now()
+       and cycle_end + make_interval(days => coalesce(v_cfg.grace_days,0)) < now()
     returning 1
   )
-  select count(*) into v_n from vencidas;
+  select count(*) into v_n from vencidos;
   return v_n;
 end;
 $$;
 
-revoke all on function public.expire_plans() from public, anon;
-grant execute on function public.expire_plans() to authenticated;
-
--- ---------------------------------------------------------------------
--- 15. ATUALIZAÇÃO DA CONFIGURAÇÃO PELO PAINEL
--- ---------------------------------------------------------------------
-create or replace function public.owner_save_config(p jsonb)
-returns jsonb
-language plpgsql security definer set search_path = public
-as $$
-begin
-  if not public.is_owner() then
-    return jsonb_build_object('ok', false, 'error', 'sem_permissao');
-  end if;
-
-  update public.club_config
-     set cycle_days          = coalesce((p ->> 'cycle_days')::int, cycle_days),
-         credits_per_cycle   = coalesce((p ->> 'credits_per_cycle')::int, credits_per_cycle),
-         loyalty_target      = coalesce((p ->> 'loyalty_target')::int, loyalty_target),
-         credit_requires_cut = coalesce((p ->> 'credit_requires_cut')::boolean, credit_requires_cut),
-         reward_service_id   = coalesce(p ->> 'reward_service_id', reward_service_id),
-         grace_days          = coalesce((p ->> 'grace_days')::int, grace_days),
-         updated_at          = now()
-   where id = 1;
-
-  return jsonb_build_object('ok', true);
-end;
-$$;
-
-revoke all on function public.owner_save_config(jsonb) from public, anon;
-grant execute on function public.owner_save_config(jsonb) to authenticated;
-
--- ---------------------------------------------------------------------
--- 16. AJUSTE DIRETO NO CLIENTE (dar prêmio na mão, corrigir ponto)
--- ---------------------------------------------------------------------
-create or replace function public.owner_adjust_customer(
-  p_customer uuid,
-  p_points   int default null,
-  p_give_reward boolean default false
-) returns jsonb
-language plpgsql security definer set search_path = public
-as $$
-declare v_cfg public.club_config;
-begin
-  if not public.is_owner() then
-    return jsonb_build_object('ok', false, 'error', 'sem_permissao');
-  end if;
-
-  select * into v_cfg from club_config where id = 1;
-
-  if p_points is not null then
-    insert into loyalty_points (customer, points) values (p_customer, greatest(0, p_points))
-    on conflict (customer) do update set points = greatest(0, p_points), updated_at = now();
-  end if;
-
-  if coalesce(p_give_reward, false) then
-    insert into rewards (customer, service_id) values (p_customer, v_cfg.reward_service_id);
-  end if;
-
-  return jsonb_build_object('ok', true);
-end;
-$$;
-
-revoke all on function public.owner_adjust_customer(uuid, int, boolean) from public, anon;
-grant execute on function public.owner_adjust_customer(uuid, int, boolean) to authenticated;
-
--- ---------------------------------------------------------------------
--- 17. TRAVA DE PRIVILÉGIO DAS FUNÇÕES DO DONO
---     No Supabase, o padrão concede EXECUTE a anon em função nova.
---     Todas as funções de dono já checam is_owner() por dentro, mas
---     revogar de anon fecha a porta antes de a chamada entrar.
--- ---------------------------------------------------------------------
--- No Postgres toda função nasce com EXECUTE para PUBLIC. Revogar só de 'anon'
--- não resolve: tem que revogar de PUBLIC e conceder de volta a quem pode.
-revoke all on function public.owner_checkout(uuid, text[], boolean, uuid, int, uuid, text)
-  from public, anon;
-revoke all on function public.owner_activate_plan(uuid, uuid) from public, anon;
-revoke all on function public.owner_customers(text) from public, anon;
-revoke all on function public.owner_save_config(jsonb) from public, anon;
-revoke all on function public.owner_adjust_customer(uuid, int, boolean) from public, anon;
-revoke all on function public.my_card() from public, anon;
-revoke all on function public.request_plan(text) from public, anon;
-revoke all on function public.expire_plans() from public, anon;
-
--- e devolve só para quem está logado (o is_owner() barra o resto por dentro)
-grant execute on function public.owner_checkout(uuid, text[], boolean, uuid, int, uuid, text) to authenticated;
-grant execute on function public.owner_activate_plan(uuid, uuid) to authenticated;
-grant execute on function public.owner_customers(text) to authenticated;
-grant execute on function public.owner_save_config(jsonb) to authenticated;
-grant execute on function public.owner_adjust_customer(uuid, int, boolean) to authenticated;
-grant execute on function public.my_card() to authenticated;
-grant execute on function public.request_plan(text) to authenticated;
 grant execute on function public.expire_plans() to authenticated;
 
 -- =====================================================================
 --  SEÇÃO 7 · PAGAMENTO DO PLANO PELA INFINITEPAY
--- =====================================================================
-
--- =====================================================================
---  COAST CLUB · PAGAMENTO DO PLANO PELA INFINITEPAY (confirmação)
---  Aplicar no SQL Editor do Supabase. Idempotente.
---
---  O cliente aceita o contrato no site, o site chama request_plan() (já
---  existia: cria subscription + payment pendentes) e depois a Edge
---  Function plan-create gera o link da InfinitePay com order_nsu =
---  payments.id.
---
---  Quando a InfinitePay avisa que pagou, o pay-webhook confere o
---  pagamento no /payment_check e chama confirm_plan_payment(payment_id).
---  Esta função é a ÚNICA porta para ativar o plano pelo pagamento:
---  só o service_role (Edge Function) executa. O cliente e o anon não.
 -- =====================================================================
 
 create or replace function public.confirm_plan_payment(
@@ -1801,25 +1808,6 @@ grant execute on function public.owner_plan_payments(uuid) to authenticated;
 
 -- =====================================================================
 --  SEÇÃO 8 · GRANTS DE TABELA PARA service_role
--- =====================================================================
-
--- =====================================================================
---  COAST CLUB · GRANTS DE TABELA PARA service_role
---  Idempotente.
---
---  Sintoma: a Edge Function plan-create responde
---    {"ok":false,"error":"erro_interno","detalhe":"permission denied for table payments"}
---  mesmo usando a chave secreta (SUPABASE_SECRET_KEYS['default']).
---
---  Motivo: neste projeto os grants de tabela do schema public foram
---  dados explicitamente (tabela por tabela) para anon/authenticated,
---  e o service_role ficou de fora. O Postgres checa o GRANT antes do
---  RLS: sem o grant, nem a chave secreta lê a tabela. As RPCs
---  (confirm_payment, activate_plan, ...) funcionam porque têm
---  "grant execute ... to service_role" e são security definer.
---
---  Isto NÃO abre nada para o site: anon e authenticated continuam como
---  estão. O service_role só é usado dentro das Edge Functions.
 -- =====================================================================
 
 grant usage on schema public to service_role;
