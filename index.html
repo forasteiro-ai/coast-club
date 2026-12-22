@@ -731,6 +731,20 @@ const API = {
 
   /* pede um plano (gera a cobranca) */
   async requestPlan(planId){ return this.clientRpc('request_plan', { p_plan_id: planId }); },
+  /* gera o link da InfinitePay para o pagamento do plano (Edge Function plan-create) */
+  async planLink(paymentId){
+    const cfg = CFG;
+    const t = this.clientToken();
+    if(!cfg.fnBase || !t) return { ok:false, error:'gateway_indisponivel' };
+    const resp = await fetch(cfg.fnBase.replace(/\/$/, '') + '/plan-create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + t },
+      body: JSON.stringify({ payment_id: paymentId })
+    });
+    let out = {};
+    try{ out = await resp.json(); }catch(_){ }
+    return out;
+  },
 
   /* ---- dono: lista de clientes, baixa, config ---- */
   async ownerCustomers(search){
@@ -1415,7 +1429,10 @@ const U = {
   card: null,          // resposta de my_card()
   cardErr: '',
   /* ---- area do cliente / painel ---- */
-  acct: 'membro',      // membro | planos
+  acct: 'membro',      // membro | planos | contrato
+  contratoPlano: null, // plano aberto na tela de contrato
+  contratoOk: false,   // aceitou o contrato?
+  cycleDays: 30,       // dias do ciclo (vem de club_config)
   acctLoad: false,
   adminClientes: [],
   adminBusca: '',
@@ -1861,6 +1878,10 @@ async function carregaPlanos(){
     const r = await API.rest('plans?select=*&active=eq.true&order=sort.asc');
     U.plansPublic = Array.isArray(r) ? r : [];
   }catch(e){ U.plansPublic = []; }
+  try{
+    const c = await API.rest('club_config?select=cycle_days&id=eq.1');
+    if(c && c[0] && c[0].cycle_days) U.cycleDays = Number(c[0].cycle_days);
+  }catch(e){}
   render('auto');
 }
 
@@ -1965,6 +1986,7 @@ function ctaCadastro(onde){
 
 function viewConta(){
   if(!API.clientLogged()) return viewLoginCliente();
+  if(U.acct === 'contrato') return viewContrato();
   if(U.acct === 'planos') return viewPlanos();
   return viewMembro();
 }
@@ -2133,9 +2155,9 @@ function viewPlanos(){
       </div>
       <div class="meta" style="margin-top:0">
         <span><b>${p.credits}</b> atendimentos com corte</span>
-        <span>30 dias</span>
+        <span>${U.cycleDays} dias</span>
       </div>
-      <button class="btn" style="margin-top:12px" data-act="cl-pedir" data-id="${esc(p.id)}">
+      <button class="btn" style="margin-top:12px" data-act="cl-contrato" data-id="${esc(p.id)}">
         Assinar por ${brl(Number(p.price_cents)/100)}
       </button>
     </div>`).join('');
@@ -2149,6 +2171,50 @@ function viewPlanos(){
   ${U.acctMsg ? `<p class="hint" style="color:#8de3bb">${esc(U.acctMsg)}</p>` : ''}
   ${lista.length ? rows : '<div class="empty"><span class="e">📋</span>Nenhum plano disponível agora.</div>'}
   <div class="actions"><button class="btn ghost sm" data-act="cl-voltar">Voltar</button></div>`;
+}
+
+/* ---------- contrato do plano (antes de pagar) ---------- */
+function dataFimCiclo(dias){
+  const d = new Date();
+  d.setDate(d.getDate() + Number(dias || 30));
+  return pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '/' + d.getFullYear();
+}
+function viewContrato(){
+  const p = U.contratoPlano;
+  if(!p) return viewPlanos();
+  const dias = Number(U.cycleDays || 30);
+  const cred = Number(p.credits || 4);
+  const fim = dataFimCiclo(dias);
+  const h = new Date();
+  const hoje = pad(h.getDate()) + '/' + pad(h.getMonth()+1) + '/' + h.getFullYear();
+  return `
+  <div class="hero" style="padding-top:22px">
+    <h1>Antes de <em>assinar</em></h1>
+    <p>Leia com atenção. É o combinado do plano.</p>
+  </div>
+  <div class="card" style="line-height:1.55">
+    <p style="margin:0 0 10px"><b>${esc(p.name)}</b> · ${brl(Number(p.price_cents)/100)} · ${cred} atendimentos com corte</p>
+    <p style="margin:0 0 10px"><b>Atenção:</b> ao assinar este plano você recebe
+      <b>${cred} atendimentos com corte</b> por ciclo de <b>${dias} dias</b>, contando
+      a partir do dia em que o pagamento for aprovado.</p>
+    <p style="margin:0 0 10px">Se o pagamento for aprovado hoje, <b>${hoje}</b>,
+      o ciclo vai até <b>${fim}</b>.</p>
+    <p style="margin:0 0 10px">Os créditos não usados dentro do ciclo <b>são perdidos</b>:
+      você precisa usar os ${cred} cortes nesse período.</p>
+    <p style="margin:0 0 10px">Ao fim do ciclo, o plano não é renovado sozinho: para continuar,
+      é preciso assinar de novo.</p>
+  </div>
+  <button class="pick ${U.contratoOk ? 'on' : ''}" style="margin-top:12px" data-act="contrato-ok">
+    <span class="cb">${U.contratoOk ? '✓' : ''}</span>
+    <span class="tx"><b>Eu li e estou de acordo com o plano.</b></span>
+  </button>
+  ${U.acctErr ? `<p class="hint" style="color:#ff9b9b">${esc(U.acctErr)}</p>` : ''}
+  <div class="actions">
+    <button class="btn" data-act="cl-pedir" data-id="${esc(p.id)}" ${U.contratoOk ? '' : 'disabled'}>
+      Aceitar e pagar ${brl(Number(p.price_cents)/100)}
+    </button>
+  </div>
+  <div class="actions"><button class="btn ghost sm" data-act="cl-planos">Voltar</button></div>`;
 }
 
 /* ---------- painel: dar baixa ---------- */
@@ -2844,18 +2910,47 @@ document.addEventListener('click', async e => {
     U.acct = 'planos'; U.acctErr = ''; U.acctMsg = '';
     render('topo'); await carregaPlanos(); return;
   }
+  if(act === 'cl-contrato'){
+    const id = el.dataset.id;
+    const p = (U.plansPublic || []).find(x => x.id === id);
+    if(!p) return;
+    U.contratoPlano = p; U.contratoOk = false; U.acct = 'contrato';
+    U.acctErr = ''; U.acctMsg = '';
+    render('topo');
+    return;
+  }
+  if(act === 'contrato-ok'){
+    U.contratoOk = !U.contratoOk;
+    render('auto');
+    return;
+  }
   if(act === 'cl-pedir'){
     const id = el.dataset.id;
+    if(!U.contratoOk){ toast('Marque que leu e concorda com o plano.'); return; }
     U.acctErr = ''; U.acctMsg = '';
+    const btn = el; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Abrindo o pagamento…';
     try{
       const r = await API.requestPlan(id);
-      if(r && r.ok){
-        U.acctMsg = 'Plano reservado. O pagamento abre na próxima etapa, fale com o Igor para pagar.';
-        render('topo');
-      } else {
-        U.acctErr = traduzErroClube(r && r.error); render('topo');
+      if(!r || !r.ok){
+        btn.disabled = false;
+        U.acctErr = traduzErroClube(r && r.error); render('topo'); return;
       }
-    }catch(err){ U.acctErr = err.message; render('topo'); }
+      const link = await API.planLink(r.payment);
+      if(link && link.ok && link.url){
+        toast('Abrindo o pagamento…');
+        setTimeout(() => { location.href = link.url; }, 400);
+        return;
+      }
+      // o pagamento não abriu (função fora do ar ou recusou): o plano já ficou
+      // reservado pelo request_plan, então mostra o recado antigo e o Igor ativa
+      btn.disabled = false;
+      U.acctMsg = 'Plano reservado. O pagamento não abriu agora: fale com o Igor para pagar.';
+      render('topo');
+    }catch(err){
+      btn.disabled = false;
+      U.acctMsg = 'Plano reservado. O pagamento não abriu agora: fale com o Igor para pagar.';
+      render('topo');
+    }
     return;
   }
 
@@ -3192,6 +3287,31 @@ async function abrePorLink(){
   return true;
 }
 
+/* ---------- volta do checkout do PLANO (?plano_pago=<id>) ---------- */
+async function checarVoltaPlano(){
+  const qs = new URLSearchParams(location.search);
+  const pid = qs.get('plano_pago');
+  if(!pid) return false;
+  U.tab = 'conta'; U.acct = 'membro';
+  U.acctMsg = 'Confirmando seu pagamento…'; U.acctErr = '';
+  render('topo');
+  for(let i = 0; i < 10; i++){
+    await new Promise(r => setTimeout(r, 2500));
+    await API.myCard();
+    if(U.card && U.card.plan){
+      U.acctMsg = 'Pagamento aprovado! Seu plano está ativo.';
+      render('topo');
+      break;
+    }
+  }
+  if(!(U.card && U.card.plan)){
+    U.acctMsg = 'Pagamento recebido. Se o plano não aparecer em 1 minuto, fale com o Igor.';
+    render('topo');
+  }
+  try{ history.replaceState({}, '', location.pathname); }catch(_){}
+  return true;
+}
+
 async function boot(){
   API.clientLoad();          // sem isto o cliente perdia a sessao no F5
   paintBrand();
@@ -3203,6 +3323,7 @@ async function boot(){
     else { toast('Sem conexão com a agenda: ' + r.error); }
   }
   checarVoltaDoPagamento();
+  checarVoltaPlano();
 }
 boot();
 </script>
