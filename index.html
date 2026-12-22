@@ -176,6 +176,87 @@ label.f span{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
 .kpi div{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px}
 .kpi .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
 .kpi .v{font-size:17px;font-weight:700;margin-top:3px}
+
+/* ---------- cliente: login e area ---------- */
+.acctlink{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12.5px;
+  color:var(--gold2);border:1px solid rgba(201,162,77,.35);background:rgba(201,162,77,.08);
+  padding:7px 12px;border-radius:999px;white-space:nowrap;font-weight:600}
+.acctlink .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+
+/* ---------- CTA de cadastro ---------- */
+.cta{margin:18px 0;border-radius:16px;padding:16px;border:1px solid rgba(201,162,77,.45);
+  background:linear-gradient(150deg,rgba(201,162,77,.15),rgba(201,162,77,.03) 62%),var(--card)}
+.cta .kick{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold2);font-weight:700}
+.cta h3{font-size:17.5px;margin:7px 0 7px;line-height:1.25}
+.cta p{font-size:13px;color:var(--dim);margin:0 0 12px;line-height:1.5}
+.cta p b{color:var(--txt);font-weight:620}
+.cta .gain{display:flex;gap:7px;margin:13px 0 11px}
+.cta .gain div{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line);
+  border-radius:11px;padding:9px 8px;text-align:center}
+.cta .gain .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+.cta .gain .v{font-size:15.5px;font-weight:700;margin-top:3px;white-space:nowrap}
+.cta .gain .v small{font-size:9.5px;font-weight:500;color:var(--dim);display:block;margin-top:1px}
+.cta .gain .v.gold{color:var(--gold2)}
+.cta .loss{font-size:12.5px;color:#f0c477;margin:0 0 13px;line-height:1.45}
+.cta .lnkline{font-size:12.5px;color:var(--dim);margin:11px 0 0;text-align:center}
+.lnk{background:none;border:0;padding:0;color:var(--gold2);font:inherit;
+  text-decoration:underline;cursor:pointer;font-weight:600}
+.plan{border-radius:var(--r);padding:16px;border:1px solid var(--line);background:var(--card);margin-bottom:12px}
+.plan.on{border-color:rgba(201,162,77,.45);background:linear-gradient(160deg,rgba(201,162,77,.10),var(--card) 62%)}
+.plan .ph{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.plan .ph .t{flex:1;min-width:0}
+.plan .ph .nm{font-size:16px;font-weight:650;line-height:1.2}
+.plan .ph .sub{font-size:12.5px;color:var(--dim);margin-top:3px}
+.plan .ph .pr{font-size:19px;font-weight:700;white-space:nowrap;color:var(--gold2)}
+.plan .ph .pr small{font-size:11px;font-weight:500;color:var(--dim);display:block;text-align:right}
+.credits{display:flex;gap:7px;margin:12px 0 10px}
+.credits i{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.02);display:grid;place-items:center;font-style:normal;
+  font-size:11px;color:var(--dim);transition:.18s}
+.credits i.on{border-color:rgba(201,162,77,.5);background:rgba(201,162,77,.13);color:var(--gold2);font-weight:700}
+.credits i.used{opacity:.35;text-decoration:line-through}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--dim);margin-top:8px}
+.meta b{color:var(--txt);font-weight:620}
+.pips{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+.pips i{width:100%;flex:1;min-width:14px;height:9px;border-radius:3px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.pips i.on{background:var(--gold);border-color:var(--gold)}
+.reward{display:flex;align-items:center;gap:11px;padding:12px;border-radius:13px;
+  border:1px solid rgba(63,178,127,.35);background:rgba(63,178,127,.09);margin-bottom:8px}
+.reward .ic{width:34px;height:34px;border-radius:10px;background:rgba(63,178,127,.16);
+  display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.reward .tx{flex:1;min-width:0}
+.reward .tx b{display:block;font-size:13.5px;font-weight:650}
+.reward .tx span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.pick{display:flex;align-items:center;gap:11px;padding:13px 12px;border-radius:13px;
+  border:1px solid var(--line);background:var(--card);margin-bottom:8px;text-align:left;width:100%}
+.pick.on{border-color:rgba(201,162,77,.5);background:rgba(201,162,77,.09)}
+.pick .cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);
+  flex:0 0 auto;display:grid;place-items:center;font-size:12px;color:#0a0d12}
+.pick.on .cb{background:var(--gold);border-color:var(--gold)}
+.pick .tx{flex:1;min-width:0}
+.pick .tx b{display:block;font-size:14px;font-weight:600}
+.pick .tx span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.pick .pr{font-size:13.5px;font-weight:650;color:var(--gold2);white-space:nowrap}
+.custline{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.custline:last-child{border-bottom:0}
+.custline .av{width:36px;height:36px;border-radius:50%;background:var(--card2);
+  display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--gold2);flex:0 0 auto}
+.custline .tx{flex:1;min-width:0}
+.custline .tx b{display:block;font-size:14px;font-weight:620}
+.custline .tx span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custline .rt{text-align:right;flex:0 0 auto}
+.custline .rt b{display:block;font-size:13px;color:var(--gold2);font-weight:650}
+.custline .rt span{display:block;font-size:11px;color:var(--dim)}
+.segtab{display:flex;gap:6px;margin:16px 0 12px;background:var(--card);padding:5px;
+  border-radius:13px;border:1px solid var(--line)}
+.segtab button{flex:1;padding:9px 6px;border-radius:9px;font-size:13px;font-weight:600;color:var(--dim)}
+.segtab button.on{background:rgba(201,162,77,.14);color:var(--gold2)}
+.empty{padding:26px 12px;text-align:center;color:var(--dim);font-size:13.5px}
+.empty .e{display:block;font-size:26px;margin-bottom:8px;opacity:.65}
+.step-done{display:flex;align-items:center;gap:10px;padding:11px;border-radius:11px;
+  background:rgba(63,178,127,.09);border:1px solid rgba(63,178,127,.3);margin-bottom:10px;font-size:13px}
 .kpi .v.g{color:#8de3bb}
 .kpi .v.y{color:#f0c477}
 
@@ -375,7 +456,8 @@ nav.tabbar button.on{color:var(--gold2)}
         <span id="shopHandle">@coastclub_barbershop</span>
       </div>
     </div>
-    <div class="pill">Agenda</div>
+    <button class="acctlink" id="acctBtn" data-act="acct">Entrar</button>
+    <div class="pill" id="pillAgenda">Agenda</div>
   </div>
 </header>
 
@@ -383,6 +465,7 @@ nav.tabbar button.on{color:var(--gold2)}
   <div class="in">
     <button data-act="tab" data-tab="agendar" id="tb-agendar"><span class="g">✂️</span>Agendar</button>
     <button data-act="tab" data-tab="meus" id="tb-meus"><span class="g">🎫</span>Meus</button>
+    <button data-act="tab" data-tab="conta" id="tb-conta"><span class="g">👤</span>Conta</button>
     <button data-act="tab" data-tab="painel" id="tb-painel"><span class="g">💈</span>Painel</button>
   </div>
 </nav>
@@ -540,6 +623,176 @@ const API = {
     return this.rest(path, Object.assign({}, opts, { token: t }));
   },
 
+  /* ============ CONTA DO CLIENTE ============ */
+  clientToken(){
+    if(!U.clientToken) return null;
+    if(U.clientExp && Date.now() > U.clientExp - 60000) return null;
+    return U.clientToken;
+  },
+  clientLogged(){ return !!this.clientToken(); },
+  clientSave(){
+    try{
+      localStorage.setItem('coastclub.client', JSON.stringify({
+        token: U.clientToken, exp: U.clientExp,
+        email: U.clientEmail, name: U.clientName, wa: U.clientWa
+      }));
+    }catch(e){}
+  },
+  clientLoad(){
+    try{
+      const r = JSON.parse(localStorage.getItem('coastclub.client') || 'null');
+      if(r && r.token && r.exp && Date.now() < r.exp - 60000){
+        U.clientToken = r.token; U.clientExp = r.exp;
+        U.clientEmail = r.email || ''; U.clientName = r.name || ''; U.clientWa = r.wa || '';
+      }
+    }catch(e){}
+  },
+  clientOut(){
+    U.clientToken = ''; U.clientExp = 0; U.clientEmail = '';
+    U.clientName = ''; U.clientWa = ''; U.card = null;
+    try{ localStorage.removeItem('coastclub.client'); }catch(e){}
+  },
+  async clientRest(path, opts = {}){
+    const t = this.clientToken();
+    if(!t) throw new Error('Entre na sua conta para continuar.');
+    return this.rest(path, Object.assign({}, opts, { token: t }));
+  },
+  async clientRpc(fn, args){
+    const t = this.clientToken();
+    if(!t) throw new Error('Entre na sua conta para continuar.');
+    return this.rest('rpc/' + fn, { method:'POST',
+      body: JSON.stringify(args || {}), token: t });
+  },
+
+  /* cadastro: cria a conta e ja entra */
+  async signup(email, password, name, wa){
+    const url = CFG.url.replace(/\/+$/, '') + '/auth/v1/signup';
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{ 'apikey': CFG.key, 'Content-Type':'application/json' },
+      body: JSON.stringify({ email, password, data:{ name, wa } })
+    });
+    const body = await res.json().catch(()=>({}));
+    if(!res.ok){
+      const m = body.msg || body.error_description || body.message || ('HTTP ' + res.status);
+      throw new Error(m);
+    }
+    // se o Supabase ja devolveu sessao, entra direto
+    if(body.access_token){
+      this._clientSession(body);
+      return { ok:true, logged:true };
+    }
+    return { ok:true, logged:false, needsConfirm:true };
+  },
+  async clientLogin(email, password){
+    const url = CFG.url.replace(/\/+$/, '') + '/auth/v1/token?grant_type=password';
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{ 'apikey': CFG.key, 'Content-Type':'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const body = await res.json().catch(()=>({}));
+    if(!res.ok){
+      const m = body.error_description || body.msg || body.message || ('HTTP ' + res.status);
+      throw new Error(m);
+    }
+    this._clientSession(body);
+    return { ok:true };
+  },
+  _clientSession(body){
+    U.clientToken = body.access_token;
+    U.clientExp = Date.now() + Number(body.expires_in || 3600) * 1000;
+    const u = body.user || {};
+    U.clientEmail = u.email || U.clientEmail;
+    const md = u.user_metadata || {};
+    U.clientName = md.name || U.clientName;
+    U.clientWa = md.wa || U.clientWa;
+    this.clientSave();
+  },
+
+  /* o cartao do cliente: plano, creditos, pontos, premios */
+  async myCard(){
+    try{
+      const r = await this.clientRpc('my_card', {});
+      U.card = r; U.cardErr = '';
+      if(r && r.profile){
+        if(r.profile.name) U.clientName = r.profile.name;
+        if(r.profile.wa) U.clientWa = r.profile.wa;
+        if(r.profile.email) U.clientEmail = r.profile.email;
+        this.clientSave();
+      }
+      return r;
+    }catch(e){
+      U.cardErr = e.message;
+      if(/jwt|token|expired|401/i.test(e.message)) this.clientOut();
+      return null;
+    }
+  },
+
+  /* pede um plano (gera a cobranca) */
+  async requestPlan(planId){ return this.clientRpc('request_plan', { p_plan_id: planId }); },
+
+  /* ---- dono: lista de clientes, baixa, config ---- */
+  async ownerCustomers(search){
+    return this.ownerRest('rpc/owner_customers', { method:'POST',
+      body: JSON.stringify({ p_search: search || null }) });
+  },
+  async ownerCheckout({ customer, services, reward, price, booking, note }){
+    return this.ownerRest('rpc/owner_checkout', { method:'POST', body: JSON.stringify({
+      p_customer: customer, p_service_ids: services,
+      p_use_credit: null, p_use_reward: reward || null,
+      p_price_cents: price || null, p_booking_id: booking || null,
+      p_note: note || null
+    })});
+  },
+  async ownerAdjust(customer, points, giveReward){
+    return this.ownerRest('rpc/owner_adjust_customer', { method:'POST', body: JSON.stringify({
+      p_customer: customer, p_points: (points === '' || points == null) ? null : Number(points),
+      p_give_reward: !!giveReward
+    })});
+  },
+  async ownerSaveClub(patch){
+    return this.ownerRest('rpc/owner_save_config', { method:'POST',
+      body: JSON.stringify({ p: patch }) });
+  },
+  async ownerCustomerCard(customer){
+    return this.ownerRest('rpc/owner_customer_card', { method:'POST',
+      body: JSON.stringify({ p_customer: customer }) });
+  },
+  async ownerActivatePlan(subscriptionId){
+    return this.ownerRest('rpc/owner_activate_plan', { method:'POST', body: JSON.stringify({
+      p_subscription: subscriptionId, p_payment: null
+    })});
+  },
+  async ownerPlans(){ return this.ownerRest('plans?select=*&order=sort.asc'); },
+  async ownerPlanSave(plan){
+    return this.ownerRest('plans?id=eq.' + encodeURIComponent(plan.id), {
+      method:'PATCH', body: JSON.stringify(plan)
+    });
+  },
+  async ownerPlanAdd(plan){
+    return this.ownerRest('plans', { method:'POST', body: JSON.stringify(plan) });
+  },
+  async ownerClubConfig(){
+    const r = await this.ownerRest('club_config?select=*&id=eq.1');
+    return r[0] || null;
+  },
+  async ownerCloseDay(date, note){
+    return this.ownerRest('rpc/owner_close_day', { method:'POST', body: JSON.stringify({
+      p_date: date, p_note: note || null
+    })});
+  },
+  async ownerReopenDay(date){
+    return this.ownerRest('rpc/owner_reopen_day', { method:'POST', body: JSON.stringify({
+      p_date: date
+    })});
+  },
+  async ownerMarkCut(serviceId, isCut){
+    return this.ownerRest('services?id=eq.' + encodeURIComponent(serviceId), {
+      method:'PATCH', body: JSON.stringify({ is_cut: !!isCut })
+    });
+  },
+
   /* ---- leitura do catálogo (preços, grade, horários ocupados) ---- */
   async pullCatalog(){
     if(!cloud()) return { ok:true, local:true };
@@ -550,7 +803,7 @@ const API = {
         this.rest('busy_slots?select=date,time,duration_min'),
         // horarios especiais por data (ex.: 20-24/12 abre 7h). Se a tabela
         // ainda nao existir, devolve lista vazia e nada quebra.
-        this.rest('business_hours?select=date,open_hour,close_hour,lunch_hour&order=date.asc')
+        this.rest('business_hours?select=date,open_hour,close_hour,lunch_hour,closed,note&order=date.asc')
           .catch(() => [])
       ]);
       const c = set[0] || {};
@@ -574,7 +827,9 @@ const API = {
         date: String(h.date).slice(0,10),
         openHour: Number(h.open_hour),
         closeHour: Number(h.close_hour),
-        lunchHour: (h.lunch_hour == null ? null : Number(h.lunch_hour))
+        lunchHour: (h.lunch_hour == null ? null : Number(h.lunch_hour)),
+        closed: !!h.closed,
+        note: h.note || ''
       }));
       save();
       return { ok:true };
@@ -1013,10 +1268,17 @@ function toast(msg){
 /* ================= DISPONIBILIDADE ================= */
 function isOpenDay(dateStr){
   const d = fromISO(dateStr);
+  // dia fechado pelo dono no painel (feriado, emergencia): nao abre
+  if(diaFechado(dateStr)) return false;
   // domingo fecha, EXCETO se aquele dia tiver horario especial cadastrado
   // (ex.: 20/12/2026, domingo antes do Natal, abre 7h)
   if(d.getDay() === 0 && !horarioDoDia(dateStr)) return false;
   return true;
+}
+/* O dono fechou este dia no painel? (business_hours.closed) */
+function diaFechado(dateStr){
+  const h = horarioDoDia(dateStr);
+  return !!(h && h.closed);
 }
 /* Horario especial de uma data (vem da tabela business_hours). null = usa o padrao */
 function horarioDoDia(dateStr){
@@ -1142,7 +1404,23 @@ const U = {
   adminDay: [],
   adminAll: [],
   loading: false,
-  last: null
+  last: null,
+
+  /* ---- conta do cliente ---- */
+  clientToken: '',
+  clientExp: 0,
+  clientEmail: '',
+  clientName: '',
+  clientWa: '',
+  card: null,          // resposta de my_card()
+  cardErr: '',
+  /* ---- area do cliente / painel ---- */
+  acct: 'membro',      // membro | planos
+  acctLoad: false,
+  adminClientes: [],
+  adminBusca: '',
+  admTab: 'hoje',
+  baixa: null          // { customer, name, points, rewards, plan }
 };
 
 /* ================= RENDER ================= */
@@ -1161,7 +1439,9 @@ function render(rolar){
 
   if(U.tab === 'agendar') v.innerHTML = U.step === 4 ? viewDone() : viewAgendar();
   else if(U.tab === 'meus') v.innerHTML = viewMeus();
+  else if(U.tab === 'conta') v.innerHTML = viewConta();
   else v.innerHTML = (U.admin || (cloud() && API.ownerToken())) ? viewPainel() : viewPin();
+  atualizaBotaoConta();
 
   if(rolar === 'topo'){
     window.scrollTo(0, 0);
@@ -1343,6 +1623,7 @@ function viewServices(){
   </section>
   `, `
   ${stepsBar(0)}
+  ${ctaCadastro('agendar')}
   <h2 class="sec">1 · Quais serviços?</h2>
   <p class="hint">Pode escolher mais de um — a ordem não importa.</p>
   ${list}
@@ -1401,7 +1682,7 @@ function viewDateTime(){
   <div class="strip">${chips.join('')}</div>
   <p class="hint">${esc(nomesEscolhidos())} · ${brl(totalEscolhido())} · ${fmtDur(duracaoMin())} de cadeira</p>
   <div class="slots">${slots}</div>
-  <p class="hint">${isOpenDay(U.date) ? (nfree ? nfree + ' horário(s) livre(s) em ' + fmtDate(U.date) : (allSlots(U.date).every(t => isPast(U.date,t)) ? 'Os horários deste dia já passaram. Escolha outro dia.' : 'Dia lotado, escolha outro.')) : 'Domingo é fechado.'}</p>
+  <p class="hint">${isOpenDay(U.date) ? (nfree ? nfree + ' horário(s) livre(s) em ' + fmtDate(U.date) : (allSlots(U.date).every(t => isPast(U.date,t)) ? 'Os horários deste dia já passaram. Escolha outro dia.' : 'Dia lotado, escolha outro.')) : (diaFechado(U.date) ? 'Fechado neste dia.' : 'Domingo é fechado.')}</p>
   <div class="actions advance">
     <button class="btn ghost sm" data-act="go-step" data-step="0">Voltar</button>
     <button class="btn" data-act="go-step" data-step="2" ${U.time?'':'disabled'}>Continuar</button>
@@ -1502,6 +1783,7 @@ function viewDone(){
     <p>É ele quem combina com você a <span class="strong">remarcação</span> ou a
        <span class="strong">devolução do valor</span>.</p>
   </div>
+  ${ctaCadastro('confirmado')}
   <div class="actions">
     <button class="btn" data-act="new">Agendar outro</button>
     <button class="btn ghost" data-act="tab" data-tab="meus">Ver meus horários</button>
@@ -1540,7 +1822,8 @@ function viewMeus(){
   }
   if(!mine.length){
     return `<div class="empty"><span class="e">🎫</span>Você ainda não tem horário marcado.<br><br>
-      <button class="btn" style="display:inline-block;width:auto;padding:12px 22px" data-act="tab" data-tab="agendar">Marcar agora</button></div>`;
+      <button class="btn" style="display:inline-block;width:auto;padding:12px 22px" data-act="tab" data-tab="agendar">Marcar agora</button></div>
+      ${ctaCadastro('meus')}`;
   }
   const cancelado = mine.filter(b => b.status === 'cancelado').slice(-1)[0];
   const aviso = cancelado ? `
@@ -1563,6 +1846,390 @@ function viewMeus(){
 }
 
 /* ---------- painel do dono ---------- */
+/* =====================================================================
+   CARGA DE DADOS E TRADUCAO DE ERRO
+   ===================================================================== */
+async function carregaCartao(){
+  U.acctLoad = true;
+  await API.myCard();
+  U.acctLoad = false;
+  render('auto');
+}
+
+async function carregaPlanos(){
+  try{
+    const r = await API.rest('plans?select=*&active=eq.true&order=sort.asc');
+    U.plansPublic = Array.isArray(r) ? r : [];
+  }catch(e){ U.plansPublic = []; }
+  render('auto');
+}
+
+async function carregaClube(){
+  try{
+    const [cfg, plans] = await Promise.all([API.ownerClubConfig(), API.ownerPlans()]);
+    U.clubCfg = cfg || null;
+    U.clubPlans = Array.isArray(plans) ? plans : [];
+    if(!U.cutIds){
+      const svc = await API.rest('services?select=id,is_cut&active=eq.true');
+      U.cutIds = (Array.isArray(svc) ? svc : []).filter(s => s.is_cut).map(s => s.id);
+    }
+  }catch(e){
+    U.clubCfg = null; U.clubPlans = [];
+    U.acctErr = e.message;
+  }
+  render('auto');
+}
+
+async function carregaClientesDono(){
+  try{
+    U.adminClientes = await API.ownerCustomers(U.adminBusca || '');
+  }catch(e){
+    U.adminClientes = [];
+    U.acctErr = 'Não consegui carregar os clientes: ' + e.message;
+  }
+  // quais serviços contam como corte (vem do banco: services.is_cut)
+  if(!U.cutIds){
+    try{
+      const svc = await API.rest('services?select=id,is_cut&active=eq.true');
+      U.cutIds = (Array.isArray(svc) ? svc : []).filter(s => s.is_cut).map(s => s.id);
+    }catch(e){ U.cutIds = []; }
+  }
+  render('auto');
+}
+
+function traduzAuth(m){
+  const s = String(m || '');
+  if(/signup_disabled|Signups not allowed/i.test(s))
+    return 'O cadastro de clientes está desligado no banco. O Igor precisa ligar em Authentication → Providers → Email.';
+  if(/already registered|already been registered|User already/i.test(s))
+    return 'Este e-mail já tem conta. Tente entrar.';
+  if(/Invalid login credentials/i.test(s)) return 'E-mail ou senha incorretos.';
+  if(/Email not confirmed/i.test(s)) return 'Confirme o e-mail antes de entrar.';
+  if(/Password should be at least/i.test(s)) return 'A senha é curta demais.';
+  if(/rate limit|too many/i.test(s)) return 'Muitas tentativas. Espere um minuto.';
+  if(/Email address .* is invalid/i.test(s)) return 'E-mail inválido.';
+  return s || 'Não deu certo. Tente de novo.';
+}
+
+function traduzErroClube(codigo){
+  return ({
+    nao_autenticado: 'Entre na conta primeiro.',
+    plano_inexistente: 'Esse plano não está disponível.',
+    ja_tem_plano_ativo: 'Você já tem um plano ativo.',
+    sem_plano_ativo: 'Esse cliente não tem plano ativo.',
+    sem_credito: 'Os créditos deste ciclo acabaram.',
+    premio_indisponivel: 'Esse prêmio já foi usado.',
+    sem_permissao: 'Só o dono pode fazer isso.',
+    dados_incompletos: 'Faltou escolher o serviço.',
+    ciclo_ainda_vigente: 'O ciclo atual ainda está valendo.'
+  })[codigo] || ('Não deu certo: ' + (codigo || 'erro'));
+}
+
+/* =====================================================================
+   CONTA DO CLIENTE
+   ===================================================================== */
+function atualizaBotaoConta(){
+  const b = document.getElementById('acctBtn');
+  if(!b) return;
+  if(API.clientLogged()){
+    const nome = (U.clientName || U.clientEmail || '').trim();
+    const pri = nome.split(/[\s@]/)[0] || 'Conta';
+    b.innerHTML = '<span class="dot"></span>' + esc(pri.slice(0,12));
+  } else {
+    b.innerHTML = 'Entrar';
+  }
+}
+
+/* CTA que aparece para quem NÃO tem conta. Onde: tela de agendar, Meus
+   e depois de confirmar um horário (o melhor momento para converter).
+   Some sozinha quando o cliente entra. */
+function ctaCadastro(onde){
+  if(API.clientLogged()) return '';
+  return `
+  <div class="cta">
+    <div class="kick">Clube Coast · de graça</div>
+    <h3>Quem é do clube paga menos e ainda ganha corte grátis</h3>
+    <p>Criando sua conta você entra no plano mensal com <b>cerca de 20% de desconto</b>
+       em cada atendimento e <b>acumula 1 ponto por corte</b>. A cada 10 pontos,
+       o próximo corte simples sai por nossa conta.</p>
+    <div class="gain">
+      <div><div class="k">Avulso</div><div class="v">R$ 40<small>por corte</small></div></div>
+      <div><div class="k">No plano</div><div class="v gold">R$ 32,50<small>por corte</small></div></div>
+      <div><div class="k">Sobra</div><div class="v gold">R$ 30<small>por mês</small></div></div>
+    </div>
+    <p class="loss">⚠️ Sem conta você continua pagando o valor cheio e esse ponto não volta.</p>
+    <button class="btn" data-act="cl-cadastrar">Criar minha conta grátis</button>
+    <p class="lnkline">Já é do clube? <button class="lnk" data-act="cl-entrar">Entrar</button></p>
+  </div>`;
+}
+
+function viewConta(){
+  if(!API.clientLogged()) return viewLoginCliente();
+  if(U.acct === 'planos') return viewPlanos();
+  return viewMembro();
+}
+
+/* ---------- login / cadastro ---------- */
+function viewLoginCliente(){
+  const modo = U.acctLogin || 'entrar';    // entrar | criar
+  const err = U.acctErr ? `<p class="hint" style="color:#ff9b9b">${esc(U.acctErr)}</p>` : '';
+  const okm = U.acctMsg ? `<p class="hint" style="color:#8de3bb">${esc(U.acctMsg)}</p>` : '';
+
+  if(modo === 'criar'){
+    return `
+    <div class="hero" style="padding-top:26px">
+      <h1>Criar <em>conta</em></h1>
+      <p>Acompanhe seu plano, seus créditos e seus pontos.</p>
+    </div>
+    <label class="f"><span>Seu nome</span>
+      <input class="inp" id="cl-name" autocomplete="name" placeholder="Como te chamamos" value="${esc(U.fName||'')}"></label>
+    <label class="f"><span>WhatsApp</span>
+      <input class="inp" id="cl-wa" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" value="${esc(U.fWa||'')}"></label>
+    <label class="f"><span>E-mail</span>
+      <input class="inp" id="cl-email" inputmode="email" autocomplete="email" placeholder="voce@email.com" value="${esc(U.fEmail||'')}"></label>
+    <label class="f"><span>Senha</span>
+      <input class="inp" id="cl-pass" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
+    <label class="f"><span>Repita a senha</span>
+      <input class="inp" id="cl-pass2" type="password" autocomplete="new-password" placeholder="••••••••"></label>
+    ${err}${okm}
+    <div class="actions"><button class="btn" data-act="cl-signup">Criar minha conta</button></div>
+    <p class="tinynote" style="text-align:center">
+      Já tem conta? <a href="#" data-act="cl-modo" data-m="entrar" style="color:var(--gold2)">Entrar</a>
+    </p>`;
+  }
+
+  return `
+  <div class="hero" style="padding-top:26px">
+    <h1><em>Entrar</em></h1>
+    <p>Veja seu plano, créditos e pontos de fidelidade.</p>
+  </div>
+  <label class="f"><span>E-mail</span>
+    <input class="inp" id="cl-email" inputmode="email" autocomplete="username" placeholder="voce@email.com" value="${esc(U.fEmail||'')}"></label>
+  <label class="f"><span>Senha</span>
+    <input class="inp" id="cl-pass" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+  ${err}${okm}
+  <div class="actions"><button class="btn" data-act="cl-login">Entrar</button></div>
+  <p class="tinynote" style="text-align:center">
+    Ainda não tem conta? <a href="#" data-act="cl-modo" data-m="criar" style="color:var(--gold2)">Criar agora</a>
+  </p>`;
+}
+
+/* ---------- area do membro ---------- */
+function viewMembro(){
+  const c = U.card;
+  if(!c && U.acctLoad) return '<div class="empty"><span class="e">⏳</span>Carregando seu cartão…</div>';
+  if(!c) return `
+    <div class="hero" style="padding-top:26px"><h1>Minha <em>conta</em></h1>
+      <p>${esc(U.clientName || U.clientEmail)}</p></div>
+    <div class="empty"><span class="e">📶</span>Não consegui carregar agora.
+      <div style="margin-top:10px"><button class="btn ghost sm" data-act="cl-reload">Tentar de novo</button></div>
+    </div>`;
+
+  const p = c.plan;
+  const l = c.loyalty || { points:0, target:10, to_next:10, lifetime:0 };
+  const rw = c.rewards || [];
+
+  /* ---- cartao do plano ---- */
+  let plano;
+  if(p){
+    const dur = Number(p.credits_total || 0);
+    const usa = Number(p.credits_used || 0);
+    const sobra = Number(p.credits_left || 0);
+    const cells = [];
+    for(let i = 0; i < dur; i++){
+      const usado = i < usa;
+      cells.push(`<i class="${usado ? 'used' : 'on'}">${usado ? '✓' : '✂'}</i>`);
+    }
+    plano = `
+    <div class="plan on">
+      <div class="ph">
+        <div class="t">
+          <div class="nm">${esc(p.name)}</div>
+          <div class="sub">${esc(p.includes || '')}</div>
+        </div>
+      </div>
+      <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)">
+        Créditos deste ciclo</div>
+      <div class="credits">${cells.join('')}</div>
+      <div class="meta">
+        <span><b>${sobra}</b> de ${dur} disponíveis</span>
+        <span>renova em <b>${p.days_left != null ? p.days_left : '—'} dia${p.days_left === 1 ? '' : 's'}</b></span>
+      </div>
+    </div>
+    <p class="tinynote" style="margin-top:-4px">
+      Cada crédito vale um atendimento <b>com corte</b>. Barba, sobrancelha e risquinho
+      não consomem crédito.
+    </p>`;
+  } else {
+    plano = `
+    <div class="plan">
+      <div class="ph">
+        <div class="t">
+          <div class="nm">Sem plano ativo</div>
+          <div class="sub">Você agenda normalmente, pagando por atendimento.</div>
+        </div>
+      </div>
+      <button class="btn" data-act="cl-planos">Ver os planos</button>
+    </div>`;
+  }
+
+  /* ---- fidelidade ---- */
+  const pips = [];
+  for(let i = 0; i < Number(l.target || 10); i++){
+    pips.push(`<i class="${i < Number(l.points || 0) ? 'on' : ''}"></i>`);
+  }
+  const fidel = `
+    <div class="plan">
+      <div class="ph">
+        <div class="t">
+          <div class="nm">Fidelidade</div>
+          <div class="sub">A cada corte você soma 1 ponto</div>
+        </div>
+        <div class="pr">${l.points}<small>de ${l.target}</small></div>
+      </div>
+      <div class="pips">${pips.join('')}</div>
+      <div class="meta">
+        <span>faltam <b>${l.to_next}</b> para o próximo prêmio</span>
+        <span>${l.lifetime} no total</span>
+      </div>
+    </div>
+    ${rw.length ? rw.map(r => `
+      <div class="reward">
+        <div class="ic">🎁</div>
+        <div class="tx"><b>${esc(r.label)}</b>
+          <span>Prêmio liberado, fale com o Igor para usar</span></div>
+      </div>`).join('') : ''}
+    <p class="tinynote" style="margin-top:2px">
+      Ao chegar em ${l.target} pontos você ganha <b>1 corte simples</b> e o contador recomeça.
+      Os pontos não vencem.
+    </p>`;
+
+  return `
+  <div class="hero" style="padding-top:22px">
+    <h1>Olá, <em>${esc((U.clientName || '').split(' ')[0] || 'cliente')}</em></h1>
+    <p>${esc(U.clientEmail || '')}</p>
+  </div>
+  <h2 class="sec">Mensalidade</h2>
+  ${plano}
+  <h2 class="sec">Fidelidade</h2>
+  ${fidel}
+  <div class="actions">
+    <button class="btn ghost sm" data-act="cl-reload">Atualizar</button>
+    <button class="btn ghost sm" data-act="cl-logout">Sair da conta</button>
+  </div>`;
+}
+
+/* ---------- escolha de plano ---------- */
+function viewPlanos(){
+  const lista = (U.plansPublic || []).filter(p => p.active);
+  const rows = lista.map(p => `
+    <div class="plan">
+      <div class="ph">
+        <div class="t">
+          <div class="nm">${esc(p.name)}</div>
+          <div class="sub">${esc(p.includes || '')}</div>
+        </div>
+        <div class="pr">${brl(Number(p.price_cents)/100)}<small>por ciclo</small></div>
+      </div>
+      <div class="meta" style="margin-top:0">
+        <span><b>${p.credits}</b> atendimentos com corte</span>
+        <span>30 dias</span>
+      </div>
+      <button class="btn" style="margin-top:12px" data-act="cl-pedir" data-id="${esc(p.id)}">
+        Assinar por ${brl(Number(p.price_cents)/100)}
+      </button>
+    </div>`).join('');
+
+  return `
+  <div class="hero" style="padding-top:22px">
+    <h1>Nossos <em>planos</em></h1>
+    <p>Pague uma vez por ciclo e use quando quiser.</p>
+  </div>
+  ${U.acctErr ? `<p class="hint" style="color:#ff9b9b">${esc(U.acctErr)}</p>` : ''}
+  ${U.acctMsg ? `<p class="hint" style="color:#8de3bb">${esc(U.acctMsg)}</p>` : ''}
+  ${lista.length ? rows : '<div class="empty"><span class="e">📋</span>Nenhum plano disponível agora.</div>'}
+  <div class="actions"><button class="btn ghost sm" data-act="cl-voltar">Voltar</button></div>`;
+}
+
+/* ---------- painel: dar baixa ---------- */
+function viewBaixa(){
+  const b = U.baixa;
+  if(!b) return '';
+  const svcs = S.services.map(s => {
+    const cut = (U.cutIds || []).indexOf(s.id) >= 0;
+    const on = (b.services || []).indexOf(s.id) >= 0;
+    return `
+    <button class="pick ${on?'on':''}" data-act="bx-svc" data-id="${esc(s.id)}">
+      <span class="cb">${on?'✓':''}</span>
+      <span class="tx"><b>${esc(s.name)}</b><span>${cut ? '✂ conta crédito' : 'não conta crédito'}</span></span>
+      <span class="pr">${brl(s.price)}</span>
+    </button>`;
+  }).join('');
+
+  const rw = (b.rewards || []).map(r => `
+    <button class="pick ${b.reward===r.id?'on':''}" data-act="bx-reward" data-id="${esc(r.id)}">
+      <span class="cb">${b.reward===r.id?'✓':''}</span>
+      <span class="tx"><b>🎁 ${esc(r.label)}</b><span>prêmio disponível</span></span>
+      <span class="pr">grátis</span>
+    </button>`).join('');
+
+  const temCorte = (b.services||[]).some(id => (U.cutIds||[]).indexOf(id) >= 0);
+  const aviso = !(b.services||[]).length ? 'Escolha o que foi feito.' :
+    (b.reward ? 'Usando prêmio: não gasta crédito nem soma ponto.' :
+      (temCorte ? 'Vai descontar 1 crédito do plano (se tiver) e somar 1 ponto.'
+                : 'Sem corte: não desconta crédito nem soma ponto.'));
+
+  return `
+  <div class="hero" style="padding-top:22px">
+    <h1>Atendimento de <em>${esc(b.name)}</em></h1>
+    <p>${b.plan ? esc(b.plan.name) + ' · ' + b.plan.credits_left + ' créditos' : 'Cliente sem plano ativo'}
+       ${b.points != null ? ' · ' + b.points + ' pontos' : ''}</p>
+  </div>
+  ${U.acctErr ? `<p class="hint" style="color:#ff9b9b">${esc(U.acctErr)}</p>` : ''}
+  <h2 class="sec">O que foi feito</h2>
+  ${svcs}
+  ${rw ? `<h2 class="sec">Usar prêmio</h2>${rw}` : ''}
+  <p class="tinynote">${aviso}</p>
+  <div class="actions">
+    <button class="btn" data-act="bx-salvar">Concluir atendimento</button>
+    <button class="btn ghost sm" data-act="bx-cancelar">Cancelar</button>
+  </div>`;
+}
+
+/* ---------- painel: lista de clientes ---------- */
+function viewClientesMembros(){
+  const busca = U.adminBusca || '';
+  const lista = U.adminClientes || [];
+  const rows = lista.map(c => {
+    const plano = c.plan_name
+      ? `${esc(c.plan_name)}${c.credits_left != null ? ' · ' + c.credits_left + ' cr' : ''}`
+      : 'sem plano';
+    return `
+    <div class="custline">
+      <div class="av">${esc((c.name||'?').trim().charAt(0).toUpperCase())}</div>
+      <div class="tx">
+        <b>${esc(c.name || '(sem nome)')}</b>
+        <span>${c.sub_status === 'pendente'
+          ? 'a receber ' + brl((c.sub_price||0)/100)
+          : plano + ' · ' + c.points + ' pts' + (c.rewards ? ' · ' + c.rewards + ' prêmio' + (c.rewards > 1 ? 's' : '') : '')}</span>
+      </div>
+      <div class="rt">
+        ${c.sub_id && c.sub_status === 'pendente'
+          ? `<button class="btn sm" data-act="ativar" data-id="${esc(c.sub_id)}"
+               title="Recebeu o pagamento? Ativa o ciclo.">Ativar</button>`
+          : `<button class="btn sm" data-act="baixa" data-id="${esc(c.id)}">Baixa</button>`}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <label class="f" style="margin-top:14px"><span>Buscar</span>
+    <input class="inp" id="admBusca" placeholder="nome, WhatsApp ou e-mail" value="${esc(busca)}"></label>
+  <div class="card" style="margin-top:12px">
+    ${rows || '<div class="empty"><span class="e">👥</span>Nenhum cliente cadastrado ainda.</div>'}
+  </div>`;
+}
+
 function viewPin(){
   if(cloud()){
     return `
@@ -1595,9 +2262,14 @@ function viewPainel(){
   const sub = `
   <div class="subnav">
     <button data-act="adm-tab" data-t="hoje" class="${U.adminTab==='hoje'?'on':''}">Agenda</button>
+    <button data-act="adm-tab" data-t="membros" class="${U.adminTab==='membros'||U.adminTab==='baixa'?'on':''}">Membros</button>
+    <button data-act="adm-tab" data-t="clube" class="${U.adminTab==='clube'?'on':''}">Clube</button>
     <button data-act="adm-tab" data-t="clientes" class="${U.adminTab==='clientes'?'on':''}">Clientes</button>
     <button data-act="adm-tab" data-t="ajustes" class="${U.adminTab==='ajustes'?'on':''}">Ajustes</button>
   </div>`;
+  if(U.adminTab === 'baixa') return sub + viewBaixa();
+  if(U.adminTab === 'membros') return sub + viewClientesMembros();
+  if(U.adminTab === 'clube') return sub + viewClube();
   if(U.adminTab === 'clientes') return sub + viewClientes();
   if(U.adminTab === 'ajustes') return sub + viewAjustes();
   return sub + viewAgendaDia();
@@ -1615,7 +2287,7 @@ function viewAgendaDia(){
       <button class="btn ghost sm" data-act="adm-day" data-delta="-1">‹</button>
       <div style="flex:1;text-align:center">
         <div style="font-weight:640">${fmtDate(d)}</div>
-        <div style="font-size:12px;color:var(--dim)">${isOpenDay(d)?'Aberto':'Fechado (domingo)'}${cloud()?' · online':''}</div>
+        <div style="font-size:12px;color:var(--dim)">${isOpenDay(d)?'Aberto':(diaFechado(d)?'Fechado pelo dono'+(horarioDoDia(d).note? ' · '+esc(horarioDoDia(d).note):''):'Fechado (domingo)')}${cloud()?' · online':''}</div>
       </div>
       <button class="btn ghost sm" data-act="adm-day" data-delta="1">›</button>
     </div>`;
@@ -1656,8 +2328,15 @@ function viewAgendaDia(){
   const takenToday = new Set(list.filter(b => b.status !== 'cancelado').map(b => b.time));
   const free = isOpenDay(d) ? allSlots(d).filter(t => !takenToday.has(t) && !isTaken(d,t)) : [];
 
+  const fechado = diaFechado(d);
+  const btDia = fechado
+    ? `<button class="btn ghost sm" data-act="adm-reopen-day" data-d="${d}">Reabrir este dia</button>`
+    : `<button class="btn ghost sm" data-act="adm-close-day" data-d="${d}">Fechar este dia</button>`;
+
   return `
   ${nav}${kpi}
+  <div class="actions" style="margin-top:0">${btDia}</div>
+  ${fechado ? `<p class="tinynote">Dia fechado pelo dono${horarioDoDia(d).note ? ' · ' + esc(horarioDoDia(d).note) : ''}. Ninguém consegue reservar nesta data.</p>` : ''}
   <h2 class="sec">Horários</h2>
   ${cards}
   ${isOpenDay(d) ? `<p class="hint">Livres: ${free.length ? free.join(' · ') : 'nenhum'}</p>` : ''}
@@ -1694,6 +2373,86 @@ function viewClientes(){
       </div>
     </div>`;
   }).join('')}`;
+}
+
+/* =====================================================================
+   ABA "CLUBE": o Igor muda preco, creditos, meta de pontos etc.
+   Tudo o que esta tela salva vive em club_config e plans - ou seja,
+   muda no banco e vale na hora, sem ninguem mexer em codigo.
+   ===================================================================== */
+function viewClube(){
+  const c = U.clubCfg;
+  const ps = U.clubPlans || [];
+  if(!c) return '<div class="empty"><span class="e">⏳</span>Carregando o clube…</div>';
+
+  const planoRows = ps.map(p => `
+    <div class="card" style="margin-bottom:10px">
+      <label class="f" style="margin-top:0"><span>Nome do plano</span>
+        <input class="inp" data-pl="${esc(p.id)}" data-f="name" value="${esc(p.name)}"></label>
+      <label class="f"><span>Preço (R$) por ciclo</span>
+        <input class="inp" data-pl="${esc(p.id)}" data-f="price" inputmode="decimal"
+               value="${(Number(p.price_cents)/100).toFixed(2).replace('.',',')}"></label>
+      <label class="f"><span>Créditos por ciclo</span>
+        <input class="inp" data-pl="${esc(p.id)}" data-f="credits" inputmode="numeric"
+               value="${p.credits}"></label>
+      <label class="f"><span>O que inclui (texto que o cliente lê)</span>
+        <input class="inp" data-pl="${esc(p.id)}" data-f="includes" value="${esc(p.includes||'')}"></label>
+      <p class="tinynote" style="margin-top:-4px">
+        ${brl(Number(p.price_cents)/100/Number(p.credits||1))} por atendimento com corte
+      </p>
+    </div>`).join('');
+
+  const isCut = U.cutIds || [];
+  const svcRows = S.services.map(s => `
+    <button class="pick ${isCut.indexOf(s.id)>=0?'on':''}" data-act="clube-cut" data-id="${esc(s.id)}">
+      <span class="cb">${isCut.indexOf(s.id)>=0?'✓':''}</span>
+      <span class="tx"><b>${esc(s.name)}</b><span>${isCut.indexOf(s.id)>=0 ? 'conta crédito e ponto' : 'não conta crédito'}</span></span>
+      <span class="pr">${brl(s.price)}</span>
+    </button>`).join('');
+
+  const premios = S.services.map(s => `
+    <option value="${esc(s.id)}" ${c.reward_service_id===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+
+  return `
+  <h2 class="sec">Como funciona o ciclo</h2>
+  <div class="card">
+    <div class="row">
+      <label class="f"><span>Duração do ciclo (dias)</span>
+        <input class="inp" id="cf-cycle" inputmode="numeric" value="${c.cycle_days}"></label>
+      <label class="f"><span>Créditos por ciclo</span>
+        <input class="inp" id="cf-credits" inputmode="numeric" value="${c.credits_per_cycle}"></label>
+    </div>
+    <label class="f"><span>Pontos para ganhar o prêmio</span>
+      <input class="inp" id="cf-target" inputmode="numeric" value="${c.loyalty_target}"></label>
+    <p class="tinynote" style="margin-top:-6px">
+      1 ponto por atendimento com corte. Ao chegar aqui, o contador zera e sai um corte grátis.
+    </p>
+    <label class="f"><span>Qual serviço é o prêmio</span>
+      <select class="inp" id="cf-reward">${premios}</select></label>
+    <label class="f"><span>Dias de tolerância depois de vencer</span>
+      <input class="inp" id="cf-grace" inputmode="numeric" value="${c.grace_days}"></label>
+    <label class="pick ${c.credit_requires_cut?'on':''}" style="margin-top:6px"
+           data-act="clube-requires-cut">
+      <span class="cb">${c.credit_requires_cut?'✓':''}</span>
+      <span class="tx"><b>Crédito só vale se tiver corte</b>
+        <span>Barba, sobrancelha e risquinho não gastam crédito</span></span>
+    </label>
+    <button class="btn" style="margin-top:14px" data-act="clube-salvar">Salvar regras</button>
+  </div>
+
+  <h2 class="sec">Planos</h2>
+  ${planoRows || '<div class="empty">Nenhum plano cadastrado.</div>'}
+  <button class="btn ghost sm" data-act="clube-plano-salvar" style="margin-top:4px">
+    Salvar preços dos planos
+  </button>
+
+  <h2 class="sec">Quais serviços contam como corte</h2>
+  <p class="hint">O crédito e o ponto valem só para o que estiver marcado aqui.</p>
+  <div class="card" style="padding:10px">${svcRows}</div>
+
+  <p class="tinynote" style="margin-top:16px">
+    Tudo aqui é gravado no banco e vale na hora, para todos os celulares.
+  </p>`;
 }
 
 function viewAjustes(){
@@ -1814,6 +2573,7 @@ async function finishPayment(){
       horario_de_almoco:'Esse horário é do almoço.',
       fora_do_horario:'Fora do horário de funcionamento.',
       domingo_fechado:'Domingo é fechado.',
+      dia_fechado:'Este dia está fechado.',
       horario_passado:'Esse horário já passou.',
       limite_reservas:'Você já tem um horário marcado. Cancele o anterior para marcar outro.'
     })[r.error] || ('Não consegui agendar: ' + r.error);
@@ -1985,8 +2745,11 @@ document.addEventListener('click', async e => {
   }
   if(act === 'adm-logout'){ U.admin = false; if(cloud()) API.ownerOut(); render(); return; }
   if(act === 'adm-tab'){
-    U.adminTab = el.dataset.t; render();
+    U.adminTab = el.dataset.t; U.acctErr = '';
+    render();
     if(U.adminTab === 'clientes') await loadAdminAll();
+    if(U.adminTab === 'membros') await carregaClientesDono();
+    if(U.adminTab === 'clube') await carregaClube();
     return;
   }
   if(act === 'adm-day'){
@@ -2007,6 +2770,251 @@ document.addEventListener('click', async e => {
     toast('Cancelado, horário liberado');
     if(cloud()) await API.pullCatalog();
     await loadAdminDay(); return;
+  }
+
+  /* ================= CONTA DO CLIENTE ================= */
+  if(act === 'acct' || act === 'cl-voltar'){
+    U.tab = 'conta'; U.acct = 'membro'; U.acctErr = ''; U.acctMsg = '';
+    render('topo');
+    if(API.clientLogged()){ U.acctLoad = true; render(); await carregaCartao(); }
+    return;
+  }
+  if(act === 'cl-cadastrar' || act === 'cl-entrar'){
+    e.preventDefault();
+    U.tab = 'conta'; U.acct = 'membro';
+    U.acctLogin = act === 'cl-entrar' ? 'entrar' : 'criar';
+    U.acctErr = ''; U.acctMsg = '';
+    U.tab = 'conta';
+    render('topo');
+    return;
+  }
+  if(act === 'cl-modo'){
+    e.preventDefault();
+    U.acctLogin = el.dataset.m; U.acctErr = ''; U.acctMsg = '';
+    render(); return;
+  }
+  if(act === 'cl-login'){
+    const em = ($('#cl-email')||{}).value || '';
+    const pw = ($('#cl-pass')||{}).value || '';
+    U.fEmail = em; U.acctErr = '';
+    if(!em || !pw){ U.acctErr = 'Preencha e-mail e senha.'; render(); return; }
+    try{
+      await API.clientLogin(em.trim(), pw);
+      U.acctErr = '';
+      U.acct = 'membro'; U.acctLoad = true; render();
+      await carregaCartao();
+      toast('Bem-vindo de volta');
+    }catch(err){
+      U.acctErr = traduzAuth(err.message); render();
+    }
+    return;
+  }
+  if(act === 'cl-signup'){
+    const nm = (($('#cl-name')||{}).value || '').trim();
+    const wa = (($('#cl-wa')||{}).value || '').trim();
+    const em = (($('#cl-email')||{}).value || '').trim();
+    const p1 = ($('#cl-pass')||{}).value || '';
+    const p2 = ($('#cl-pass2')||{}).value || '';
+    U.fName = nm; U.fWa = wa; U.fEmail = em; U.acctErr = ''; U.acctMsg = '';
+    if(!nm || !em){ U.acctErr = 'Nome e e-mail são obrigatórios.'; render(); return; }
+    if(p1.length < 6){ U.acctErr = 'A senha precisa de pelo menos 6 caracteres.'; render(); return; }
+    if(p1 !== p2){ U.acctErr = 'As senhas não são iguais.'; render(); return; }
+    try{
+      const r = await API.signup(em, p1, nm, wa);
+      if(r.logged){
+        U.acct = 'membro'; U.acctLoad = true; render();
+        await carregaCartao();
+        toast('Conta criada');
+      } else {
+        U.acctMsg = 'Conta criada. Confirme o e-mail que enviamos para entrar.';
+        U.acctErr = '';
+        render();
+      }
+    }catch(err){
+      U.acctErr = traduzAuth(err.message); render();
+    }
+    return;
+  }
+  if(act === 'cl-logout'){
+    API.clientOut(); U.card = null; U.acct = 'membro'; U.acctErr = ''; U.acctMsg = '';
+    render('topo'); toast('Você saiu da conta'); return;
+  }
+  if(act === 'cl-reload'){ U.acctLoad = true; render(); await carregaCartao(); return; }
+  if(act === 'cl-planos'){
+    U.acct = 'planos'; U.acctErr = ''; U.acctMsg = '';
+    render('topo'); await carregaPlanos(); return;
+  }
+  if(act === 'cl-pedir'){
+    const id = el.dataset.id;
+    U.acctErr = ''; U.acctMsg = '';
+    try{
+      const r = await API.requestPlan(id);
+      if(r && r.ok){
+        U.acctMsg = 'Plano reservado. O pagamento abre na próxima etapa, fale com o Igor para pagar.';
+        render('topo');
+      } else {
+        U.acctErr = traduzErroClube(r && r.error); render('topo');
+      }
+    }catch(err){ U.acctErr = err.message; render('topo'); }
+    return;
+  }
+
+  /* ================= BAIXA DE ATENDIMENTO (DONO) ================= */
+  if(act === 'baixa'){
+    const id = el.dataset.id;
+    const c = (U.adminClientes || []).find(x => x.id === id);
+    if(!c) return;
+    U.baixa = {
+      customer: id, name: c.name || '(sem nome)',
+      services: [], reward: null,
+      plan: c.plan ? { name: c.plan_name, credits_left: c.credits_left } : null,
+      points: c.points, rewards: [], loading: true
+    };
+    U.adminTab = 'baixa'; U.acctErr = '';
+    render('topo');
+    // busca os premios disponiveis desse cliente
+    try{
+      const card = await API.ownerCustomerCard(id);
+      if(card){
+        U.baixa.rewards = card.rewards || [];
+        if(card.plan) U.baixa.plan = card.plan;
+        if(card.loyalty) U.baixa.points = card.loyalty.points;
+      }
+    }catch(e){ /* segue sem premios */ }
+    if(U.baixa) U.baixa.loading = false;
+    render('auto');
+    return;
+  }
+  if(act === 'ativar'){
+    const sid = el.dataset.id;
+    if(!confirm('Confirmar que o pagamento caiu? Isso libera os créditos do ciclo.')) return;
+    try{
+      const r = await API.ownerActivatePlan(sid);
+      if(r && r.ok){ toast('Plano ativado, créditos liberados'); }
+      else { toast(traduzErroClube(r && r.error)); }
+      await carregaClientesDono();
+    }catch(err){ toast(err.message); }
+    return;
+  }
+  /* ---- fechar / reabrir um dia (feriado, emergencia) ---- */
+  if(act === 'adm-close-day'){
+    const d = el.dataset.d;
+    const motivo = prompt('Fechar ' + fmtDate(d) + '. Motivo (opcional):', '');
+    if(motivo === null) return;                       // cancelou
+    if((U.adminDay || []).filter(b => b.status !== 'cancelado').length &&
+       !confirm('Atenção: já existe agenda neste dia. Fechar só impede NOVAS reservas, os horários já marcados continuam lá. Seguir?')) return;
+    try{
+      const r = await API.ownerCloseDay(d, motivo);
+      if(r && r.ok){ toast('Dia fechado'); await API.pullCatalog(); await loadAdminDay(); }
+      else toast(traduzErroClube(r && r.error));
+    }catch(err){ toast(err.message); }
+    return;
+  }
+  if(act === 'adm-reopen-day'){
+    const d = el.dataset.d;
+    if(!confirm('Reabrir ' + fmtDate(d) + '? O dia volta a aparecer para reserva.')) return;
+    try{
+      const r = await API.ownerReopenDay(d);
+      if(r && r.ok){ toast('Dia reaberto'); await API.pullCatalog(); await loadAdminDay(); }
+      else toast(traduzErroClube(r && r.error));
+    }catch(err){ toast(err.message); }
+    return;
+  }
+
+  /* ---- aba Clube ---- */
+  if(act === 'clube-cut'){
+    const id = el.dataset.id;
+    const cur = U.cutIds || [];
+    const on = cur.indexOf(id) >= 0;
+    try{
+      await API.ownerMarkCut(id, !on);
+      U.cutIds = on ? cur.filter(x => x !== id) : cur.concat([id]);
+      toast(on ? 'Deixou de contar crédito' : 'Agora conta crédito');
+      render('auto');
+    }catch(err){ toast(err.message); }
+    return;
+  }
+  if(act === 'clube-requires-cut'){
+    U.clubCfg.credit_requires_cut = !U.clubCfg.credit_requires_cut;
+    render('auto'); return;
+  }
+  if(act === 'clube-salvar'){
+    const num = id => Number(onlyDigits(($('#' + id) || {}).value || ''));
+    const patch = {
+      cycle_days: num('cf-cycle') || U.clubCfg.cycle_days,
+      credits_per_cycle: num('cf-credits') || U.clubCfg.credits_per_cycle,
+      loyalty_target: num('cf-target') || U.clubCfg.loyalty_target,
+      grace_days: num('cf-grace'),
+      reward_service_id: ($('#cf-reward') || {}).value || U.clubCfg.reward_service_id,
+      credit_requires_cut: !!U.clubCfg.credit_requires_cut
+    };
+    try{
+      const r = await API.ownerSaveClub(patch);
+      if(r && r.ok){ toast('Regras do clube salvas'); await carregaClube(); }
+      else toast(traduzErroClube(r && r.error));
+    }catch(err){ toast(err.message); }
+    return;
+  }
+  if(act === 'clube-plano-salvar'){
+    try{
+      const planos = U.clubPlans || [];
+      for(const p of planos){
+        const nm = document.querySelector(`[data-pl="${p.id}"][data-f="name"]`);
+        const pr = document.querySelector(`[data-pl="${p.id}"][data-f="price"]`);
+        const cr = document.querySelector(`[data-pl="${p.id}"][data-f="credits"]`);
+        const inc = document.querySelector(`[data-pl="${p.id}"][data-f="includes"]`);
+        if(!nm) continue;
+        const cents = Math.round(parseFloat(String(pr.value).replace(',', '.')) * 100);
+        await API.ownerPlanSave({
+          id: p.id,
+          name: nm.value.trim() || p.name,
+          price_cents: cents > 0 ? cents : p.price_cents,
+          credits: Number(onlyDigits(cr.value)) || p.credits,
+          includes: inc.value.trim()
+        });
+      }
+      toast('Planos atualizados');
+      await carregaClube();
+    }catch(err){ toast(err.message); }
+    return;
+  }
+
+  if(act === 'bx-svc'){
+    const id = el.dataset.id;
+    const b = U.baixa; if(!b) return;
+    const i = b.services.indexOf(id);
+    if(i < 0) b.services.push(id); else b.services.splice(i, 1);
+    b.reward = null;
+    render('auto'); return;
+  }
+  if(act === 'bx-reward'){
+    const b = U.baixa; if(!b) return;
+    b.reward = b.reward === el.dataset.id ? null : el.dataset.id;
+    render('auto'); return;
+  }
+  if(act === 'bx-cancelar'){ U.baixa = null; U.adminTab = 'membros'; render('topo'); return; }
+  if(act === 'bx-salvar'){
+    const b = U.baixa; if(!b) return;
+    if(!(b.services||[]).length){ U.acctErr = 'Escolha pelo menos um serviço.'; render('auto'); return; }
+    const preco = b.services.reduce((t,id) => {
+      const s = S.services.find(x => x.id === id); return t + (s ? Number(s.price) : 0);
+    }, 0);
+    try{
+      const r = await API.ownerCheckout({
+        customer: b.customer, services: b.services, reward: b.reward,
+        price: Math.round(preco * 100) * 100 / 100
+      });
+      if(r && r.ok){
+        toast(r.kind === 'premio' ? 'Prêmio usado' :
+              r.used_credit ? 'Crédito descontado' : 'Atendimento registrado');
+        U.baixa = null; U.adminTab = 'membros';
+        render('topo');
+        await carregaClientesDono();
+      } else {
+        U.acctErr = traduzErroClube(r && r.error); render('auto');
+      }
+    }catch(err){ U.acctErr = err.message; render('auto'); }
+    return;
   }
 
   /* ajustes */
@@ -2168,9 +3176,27 @@ async function checarVoltaDoPagamento(){
   if(location.search) history.replaceState({}, '', location.pathname);
 }
 
+/* O QR da parede e o link que o Igor manda no WhatsApp abrem
+   ?cadastro=1: o cliente cai direto na criação de conta, com a CTA na cara. */
+async function abrePorLink(){
+  const qs = new URLSearchParams(location.search);
+  const v = (qs.get('cadastro') || qs.get('conta') || '').toLowerCase();
+  if(!v) return false;
+  if(qs.get('reserva')) return false;      // volta de pagamento tem prioridade
+  U.tab = 'conta'; U.acct = 'membro';
+  if(!API.clientLogged()){
+    U.acctLogin = (v === 'entrar' || v === 'login') ? 'entrar' : 'criar';
+  }
+  render('topo');
+  if(API.clientLogged()){ U.acctLoad = true; render(); await carregaCartao(); }
+  return true;
+}
+
 async function boot(){
+  API.clientLoad();          // sem isto o cliente perdia a sessao no F5
   paintBrand();
   render();
+  await abrePorLink();
   if(cloud()){
     const r = await API.pullCatalog();
     if(r.ok){ paintBrand(); render(); }
